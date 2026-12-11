@@ -27,6 +27,12 @@ Personal Claude Code plugin catalog. Internal catalog name: `forge-plugins` (the
 3. `bash tests/smoke.sh` (fake project + fake `godot-mono`/`dotnet`: gft-init, gft-check, gft-build, gft-run, gft-import, gft-test, both hooks via stdin JSON).
 4. Real test with Godot .NET and a small project when touching `gft-run`, `gft-test`, `gft-import` or the bridge.
 
+## Commits
+- Author and committer: only `lewezz <lewislpz@protonmail.com>`. Never commit as another identity (cloud sessions: set `git config user.name/user.email` to that first).
+- Never add `Co-Authored-By`, `Claude-Session`, "Generated with Claude Code" or any other attribution to commits or PRs (`.claude/settings.json` disables it too).
+- Messages in English, Conventional Commits: `type(scope): subject`, imperative, ≤72 chars; `!` + `BREAKING CHANGE:` footer for breaking changes.
+- Check `git log --format='%an %ae%n%B'` before every push.
+
 ## Releasing a version
 Bump `version` in `plugins/<name>/.claude-plugin/plugin.json`, add the entry to its `CHANGELOG.md`, commit, tag `<name>-vX.Y.Z`, `git push --tags`. Test locally without installing: `claude --plugin-dir ./plugins/<name>`.
 
