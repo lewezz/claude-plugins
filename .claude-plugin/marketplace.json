@@ -1,5 +1,5 @@
 {
-  "name": "claude-plugins",
+  "name": "forge-plugins",
   "description": "Plugins propios para Claude Code",
   "owner": { "name": "TU_USUARIO" },
   "plugins": [

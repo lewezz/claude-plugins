@@ -10,10 +10,10 @@ Catálogo de plugins para Claude Code.
 
 ```
 /plugin marketplace add TU_USUARIO/claude-plugins
-/plugin install godot-forge@claude-plugins
+/plugin install godot-forge@forge-plugins
 ```
 
-Activa la actualización automática en `/plugin` → **Marketplaces** → `claude-plugins`.
+Activa la actualización automática en `/plugin` → **Marketplaces** → `forge-plugins`.
 
 ## Añadir un plugin nuevo
 

@@ -25,12 +25,12 @@ Plugin de **Claude Code** con un equipo de agentes, skills, herramientas de veri
 Desde el repositorio de GitHub `claude-plugins`:
 ```
 /plugin marketplace add TU_USUARIO/claude-plugins
-/plugin install godot-forge@claude-plugins
+/plugin install godot-forge@forge-plugins
 ```
 O desde una carpeta local:
 ```
 /plugin marketplace add /ruta/a/claude-plugins
-/plugin install godot-forge@claude-plugins
+/plugin install godot-forge@forge-plugins
 ```
 Para probarlo sin instalar: `claude --plugin-dir /ruta/a/claude-plugins/plugins/godot-forge`.
 
