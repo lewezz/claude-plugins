@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# gf-check — linter rápido (sin compilar) para los fallos típicos de un LLM en Godot 4 + C#.
+# Uso: gf-check [archivo.cs|archivo.tscn ...]   (sin argumentos: todo el proyecto)
+# Salida: ruta:línea: ERROR|WARN [código] mensaje. Exit 1 si hay ERROR.
+GF_HOME="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$GF_HOME/scripts/lib.sh"
+gf_load
+
+FILES=("$@")
+if [[ ${#FILES[@]} -eq 0 ]]; then
+  gf_require_project
+  mapfile -t FILES < <(find "$GODOT_PROJECT_DIR" \( -name '*.cs' -o -name '*.tscn' \) \
+      -not -path '*/.godot/*' -not -path '*/addons/*' -not -path '*/bin/*' -not -path '*/obj/*' 2>/dev/null)
+fi
+
+ERR=0; WARN=0
+out() { # file line level code msg
+  local f="${1#$GF_REPO/}"
+  echo "$f:$2: $3 [$4] $5"
+  [[ "$3" == ERROR ]] && ERR=$((ERR+1)) || WARN=$((WARN+1))
+}
+
+# patrón@@código@@nivel@@mensaje  (patrones ERE de grep)
+CS_RULES=(
+  '\bKinematicBody(2D)?\b@@GD3-API@@ERROR@@KinematicBody es de Godot 3: usa CharacterBody2D/CharacterBody3D'
+  '\bSpatial\b@@GD3-API@@ERROR@@Spatial es de Godot 3: usa Node3D'
+  '\.Instance(<[^>]*>)?\(\)@@GD3-API@@ERROR@@PackedScene.Instance() es de Godot 3: usa Instantiate<T>()'
+  '\bChangeScene\(@@GD3-API@@ERROR@@ChangeScene es de Godot 3: usa ChangeSceneToFile / ChangeSceneToPacked'
+  '\bGodot\.Object\b|: *Object\b@@GD3-API@@ERROR@@Godot.Object se llama GodotObject en Godot 4'
+  ': *Reference\b@@GD3-API@@ERROR@@Reference se llama RefCounted en Godot 4'
+  'Engine\.EditorHint@@GD3-API@@ERROR@@Usa Engine.IsEditorHint()'
+  '\.Translation\b@@GD3-API@@WARN@@En Node3D usa Position (Translation es de Godot 3)'
+  'override +void +_(Physics)?Process\( *float@@GD3-API@@ERROR@@En Godot 4 delta es double: _Process(double delta)'
+  'MoveAndSlide\( *[^) ]@@GD3-API@@ERROR@@MoveAndSlide() no recibe argumentos en Godot 4: asigna Velocity antes'
+  'Connect\( *"[A-Za-z_]+" *, *this@@GD3-API@@ERROR@@Conexión estilo Godot 3: usa el evento C# (x.Pressed += OnPressed) o Connect(SignalName.X, Callable.From(...))'
+  '\b(Position|GlobalPosition|Velocity|Scale|Size|Offset)\.[xyz]\b@@GD3-API@@ERROR@@Los componentes de vectores son X/Y/Z en mayúscula'
+  'EmitSignal\( *"@@SIGNAL-STR@@WARN@@Usa EmitSignal(SignalName.X, ...) en lugar de un string'
+  '\bTileMap\b[^L]@@DEPRECATED@@WARN@@TileMap está obsoleto: usa nodos TileMapLayer'
+  'GetNode(<[^>]*>)?\( *"/root/@@AUTOLOAD-PATH@@WARN@@Ruta absoluta a /root: considera exponer el autoload como singleton estático'
+)
+
+check_cs() {
+  local f="$1" base cls rule pat code lvl msg
+  base="$(basename "$f" .cs)"
+  for rule in "${CS_RULES[@]}"; do
+    pat="${rule%%@@*}"; rest="${rule#*@@}"
+    code="${rest%%@@*}"; rest="${rest#*@@}"
+    lvl="${rest%%@@*}"; msg="${rest#*@@}"
+    while IFS=: read -r ln _; do
+      [[ -n "$ln" ]] && out "$f" "$ln" "$lvl" "$code" "$msg"
+    done < <(grep -nE -- "$pat" "$f" | grep -vE '^[0-9]+:\s*//' )
+  done
+
+  grep -q 'using Godot' "$f" || return 0
+
+  # Clases con herencia sin 'partial'
+  while IFS=: read -r ln line; do
+    [[ "$line" =~ partial ]] && continue
+    [[ "$line" =~ :[[:space:]]*(I[A-Z][A-Za-z0-9]*|Exception|EventArgs|Attribute|System\.)  ]] && continue
+    out "$f" "$ln" ERROR NO-PARTIAL "Las clases que heredan de tipos de Godot deben ser 'partial' (los source generators lo necesitan)"
+  done < <(grep -nE '^\s*(public|internal)?\s*(abstract |sealed )?class\s+[A-Za-z0-9_]+\s*:' "$f")
+
+  # Nombre de clase = nombre de archivo (Godot lo exige para scripts adjuntos a nodos)
+  if grep -qE 'partial\s+class\s+[A-Za-z0-9_]+\s*:' "$f"; then
+    if ! grep -qE "partial\s+class\s+$base\b" "$f"; then
+      out "$f" 1 ERROR CLASS-NAME "Ninguna clase se llama '$base': en Godot C# la clase del script debe llamarse igual que el archivo"
+    fi
+  fi
+
+  # [Signal] delegate debe terminar en EventHandler
+  while IFS= read -r ln; do
+    local next=$((ln+1)) dl
+    dl="$(sed -n "${ln}p;${next}p" "$f" | tr '\n' ' ')"
+    if [[ "$dl" =~ delegate[[:space:]]+void[[:space:]]+([A-Za-z0-9_]+) ]]; then
+      [[ "${BASH_REMATCH[1]}" == *EventHandler ]] || \
+        out "$f" "$ln" ERROR SIGNAL-NAME "El delegado de [Signal] '${BASH_REMATCH[1]}' debe terminar en 'EventHandler'"
+    fi
+  done < <(grep -nE '\[Signal\]' "$f" | cut -d: -f1)
+}
+
+check_tscn() {
+  local f="$1" dir ln path id
+  head -n1 "$f" | grep -qE '^\[gd_(scene|resource)' || out "$f" 1 ERROR TSCN-HEADER "Falta la cabecera [gd_scene ...]"
+  # ext_resource: rutas que existen
+  while IFS=: read -r ln line; do
+    path="$(sed -nE 's/.*path="res:\/\/([^"]+)".*/\1/p' <<<"$line")"
+    [[ -z "$path" ]] && continue
+    [[ -e "$GODOT_PROJECT_DIR/$path" ]] || out "$f" "$ln" ERROR TSCN-MISSING "ext_resource apunta a res://$path, que no existe"
+  done < <(grep -nE '^\[ext_resource' "$f")
+  # IDs referenciados declarados
+  local decl_ext decl_sub
+  decl_ext="$(sed -nE 's/^\[ext_resource.* id="([^"]+)".*/\1/p' "$f" | sort -u)"
+  decl_sub="$(sed -nE 's/^\[sub_resource.* id="([^"]+)".*/\1/p' "$f" | sort -u)"
+  while IFS=: read -r ln id; do
+    grep -qxF "$id" <<<"$decl_ext" || out "$f" "$ln" ERROR TSCN-ID "ExtResource(\"$id\") no está declarado"
+  done < <(grep -noE 'ExtResource\("[^"]+"\)' "$f" | sed -E 's/ExtResource\("([^"]+)"\)/\1/')
+  while IFS=: read -r ln id; do
+    grep -qxF "$id" <<<"$decl_sub" || out "$f" "$ln" ERROR TSCN-ID "SubResource(\"$id\") no está declarado"
+  done < <(grep -noE 'SubResource\("[^"]+"\)' "$f" | sed -E 's/SubResource\("([^"]+)"\)/\1/')
+  # Un solo nodo raíz (sin parent)
+  local roots
+  roots=$(grep -E '^\[node ' "$f" | grep -vc 'parent=' || true)
+  [[ "$(head -n1 "$f")" == \[gd_scene* && "$roots" -ne 1 ]] && out "$f" 1 ERROR TSCN-ROOT "Debe haber exactamente un nodo raíz (encontrados: $roots)"
+}
+
+for f in "${FILES[@]}"; do
+  [[ -f "$f" ]] || continue
+  case "$f" in
+    *.cs)   check_cs "$f" ;;
+    *.tscn) check_tscn "$f" ;;
+  esac
+done
+
+if [[ $ERR -eq 0 && $WARN -eq 0 ]]; then echo "CHECK OK (${#FILES[@]} archivos)"; fi
+[[ $ERR -eq 0 ]] || { echo "CHECK: $ERR errores, $WARN avisos"; exit 1; }
+[[ $WARN -gt 0 ]] && echo "CHECK: 0 errores, $WARN avisos"
+exit 0

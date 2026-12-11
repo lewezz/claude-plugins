@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# gf-init — prepara el proyecto Godot C# actual para Godot Forge (idempotente: re-ejecútalo para actualizar).
+# Uso: gf-init [--check]     --check: solo diagnostica, no cambia nada
+#
+# Hace:
+#  1. Crea .godot-forge/config.env con lo detectado (edítalo si algo no es correcto)
+#  2. Copia el puente de agentes a addons/godot_forge/ y lo registra como autoload
+#  3. Crea docs/ (gdd.md, backlog.md, specs/, adr/, playtests/) si no existen
+#  4. Añade .godot-forge/out/ al .gitignore
+GF_HOME="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$GF_HOME/scripts/lib.sh"
+gf_load
+CHECK=0; [[ "${1:-}" == "--check" ]] && CHECK=1
+
+echo "== Godot Forge: diagnóstico =="
+echo "Repo:          $GF_REPO"
+if [[ -n "$GODOT_PROJECT_DIR" ]]; then echo "project.godot: ${GODOT_PROJECT_DIR#$GF_REPO/}/project.godot"
+else echo "project.godot: NO ENCONTRADO"; fi
+echo "csproj:        ${GODOT_CSPROJ:-NO ENCONTRADO}"
+if [[ -n "$GODOT_CSPROJ" && -f "$GODOT_CSPROJ" ]]; then
+  SDK="$(grep -oE 'Godot\.NET\.Sdk/[0-9][^"]*' "$GODOT_CSPROJ" | head -n1)"
+  TFM="$(grep -oE '<TargetFramework>[^<]+' "$GODOT_CSPROJ" | sed 's/<TargetFramework>//' | head -n1)"
+  echo "               SDK=${SDK:-?}  TargetFramework=${TFM:-?}"
+fi
+if [[ -n "$GODOT_BIN" ]]; then
+  GV="$(gf_timeout 20 "$GODOT_BIN" --headless --version 2>/dev/null | tail -n1)"
+  echo "Godot:         $GODOT_BIN (${GV:-versión desconocida})"
+  [[ "$GV" == *mono* || "$GV" == *dotnet* || "$GV" == *.NET* ]] || echo "               AVISO: no parece la edición .NET de Godot"
+else
+  echo "Godot:         NO ENCONTRADO (define GODOT_BIN)"
+fi
+if command -v dotnet >/dev/null 2>&1; then echo "dotnet:        $(dotnet --version 2>/dev/null)"
+else echo "dotnet:        NO ENCONTRADO"; fi
+FW="$GF_TEST_FRAMEWORK"
+grep -rqsl --include='*.csproj' -i 'gdUnit4' "$GF_REPO" && FW="gdunit4 (detectado)"
+grep -rqsl --include='*.csproj' -i 'GoDotTest' "$GF_REPO" && FW="godottest (detectado)"
+echo "Tests:         $FW"
+
+[[ $CHECK -eq 1 ]] && exit 0
+gf_require_project
+
+# 1. config
+mkdir -p "$GF_REPO/.godot-forge"
+if [[ ! -f "$GF_CONFIG" ]]; then
+  REL_PROJ="${GODOT_PROJECT_DIR#$GF_REPO}"; REL_PROJ="${REL_PROJ#/}"; [[ -z "$REL_PROJ" ]] && REL_PROJ="."
+  REL_CS="${GODOT_CSPROJ#$GF_REPO/}"
+  cat >"$GF_CONFIG" <<EOF
+# Godot Forge — configuración del proyecto (bash). Rutas relativas a la raíz del repo.
+GODOT_PROJECT_DIR="$REL_PROJ"
+GODOT_CSPROJ="$REL_CS"
+# Ejecutable de Godot .NET. En Windows usa el *_console.exe para ver la salida.
+# Mejor ponerlo en una variable de entorno GODOT_BIN si cada miembro del equipo lo tiene en un sitio distinto.
+GODOT_BIN="\${GODOT_BIN:-$GODOT_BIN}"
+# auto | gdunit4 | godottest | custom
+GF_TEST_FRAMEWORK="auto"
+# GF_TEST_PROJECT="tests/Tests.csproj"
+# GF_TEST_CMD="..."
+# 1 = compilar tras cada edición de .cs (hook). 0 = solo el linter rápido.
+GF_AUTOBUILD="1"
+EOF
+  echo "Creado: .godot-forge/config.env"
+else
+  echo "Existe: .godot-forge/config.env (no se toca)"
+fi
+
+# 2. puente
+ADDON="$GODOT_PROJECT_DIR/addons/godot_forge"
+mkdir -p "$ADDON"
+cp "$GF_HOME/assets/godot_forge_bridge.gd" "$ADDON/godot_forge_bridge.gd"
+echo "Actualizado: addons/godot_forge/godot_forge_bridge.gd"
+PG="$GODOT_PROJECT_DIR/project.godot"
+if ! grep -q 'godot_forge_bridge' "$PG"; then
+  LINE='GodotForgeBridge="*res://addons/godot_forge/godot_forge_bridge.gd"'
+  if grep -q '^\[autoload\]' "$PG"; then
+    awk -v l="$LINE" '{print} /^\[autoload\]/{print ""; print l}' "$PG" >"$PG.gftmp" && mv "$PG.gftmp" "$PG"
+  else
+    printf '\n[autoload]\n\n%s\n' "$LINE" >>"$PG"
+  fi
+  echo "Registrado autoload GodotForgeBridge en project.godot (inactivo salvo con argumentos --gf-*, se elimina en release)"
+fi
+
+# 3. docs
+T="$GF_HOME/skills/game-design/templates"
+mkdir -p "$GF_REPO/docs/specs" "$GF_REPO/docs/adr" "$GF_REPO/docs/playtests"
+[[ -f "$GF_REPO/docs/gdd.md" ]]     || { cp "$T/gdd.md" "$GF_REPO/docs/gdd.md"; echo "Creado: docs/gdd.md"; }
+[[ -f "$GF_REPO/docs/backlog.md" ]] || { cp "$T/backlog.md" "$GF_REPO/docs/backlog.md"; echo "Creado: docs/backlog.md"; }
+
+# 4. gitignore
+GI="$GF_REPO/.gitignore"
+grep -qxF '.godot-forge/out/' "$GI" 2>/dev/null || { echo '.godot-forge/out/' >>"$GI"; echo "Añadido .godot-forge/out/ a .gitignore"; }
+
+echo "== Listo. Siguiente: gf-build && gf-run =="

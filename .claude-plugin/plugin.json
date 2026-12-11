@@ -1,0 +1,9 @@
+{
+  "name": "godot-forge",
+  "displayName": "Godot Forge",
+  "version": "0.1.0",
+  "description": "Equipo de agentes, skills, herramientas y hooks para desarrollar juegos en Godot 4 con C# en cualquier proyecto",
+  "author": { "name": "Godot Forge" },
+  "license": "MIT",
+  "keywords": ["godot", "csharp", "dotnet", "gamedev", "agents"]
+}

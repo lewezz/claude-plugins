@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# gf-build — compila el proyecto C# de Godot y devuelve errores condensados.
+# Uso: gf-build [-v]      (-v muestra la salida completa)
+GF_HOME="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$GF_HOME/scripts/lib.sh"
+gf_load
+gf_require_csproj
+command -v dotnet >/dev/null 2>&1 || gf_die "dotnet no está en el PATH"
+
+mkdir -p "$GF_OUT"
+LOG="$GF_OUT/build.log"
+dotnet build "$GODOT_CSPROJ" -nologo -clp:NoSummary -v:q ${GF_BUILD_ARGS:-} >"$LOG" 2>&1
+CODE=$?
+
+if [[ "${1:-}" == "-v" ]]; then cat "$LOG"; fi
+
+# Errores y avisos únicos (dotnet los repite por proyecto)
+ERRORS="$(grep -E ': error [A-Z]+[0-9]+' "$LOG" | sed -E 's/ \[[^]]*\.csproj\]$//' | sort -u)"
+WARNS="$(grep -E ': warning [A-Z]+[0-9]+' "$LOG" | sed -E 's/ \[[^]]*\.csproj\]$//' | sort -u)"
+NE=$(printf '%s' "$ERRORS" | grep -c . || true)
+NW=$(printf '%s' "$WARNS" | grep -c . || true)
+
+# Rutas relativas al repo para que sean legibles
+rel() { sed "s|$GF_REPO/||g"; }
+
+if [[ $CODE -eq 0 ]]; then
+  echo "BUILD OK ($NW avisos)"
+  if [[ $NW -gt 0 && "${GF_SHOW_WARNINGS:-0}" == "1" ]]; then printf '%s\n' "$WARNS" | rel | head -n 30; fi
+  exit 0
+fi
+
+echo "BUILD FAILED ($NE errores, $NW avisos) — log: ${LOG#$GF_REPO/}"
+if [[ $NE -gt 0 ]]; then
+  printf '%s\n' "$ERRORS" | rel | head -n 40
+  [[ $NE -gt 40 ]] && echo "... ($((NE-40)) más en el log)"
+else
+  tail -n 30 "$LOG"
+fi
+exit 1
