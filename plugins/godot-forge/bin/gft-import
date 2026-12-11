@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# gft-import — (re)import project assets headless (images, audio, glTF, fonts…) and summarize errors.
+# Usage: gft-import [-v] [--timeout SEC]     (-v prints the full log)
+# Run it after adding or changing files that Godot imports, before gft-run or gft-test.
+# Godot exits 0 even when an import fails: this tool reads the log to decide.
+GF_HOME="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$GF_HOME/scripts/lib.sh"
+gf_load
+gf_require_project
+gf_require_godot
+
+VERBOSE=0; TMO=300
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -v) VERBOSE=1; shift ;;
+    --timeout) TMO="$2"; shift 2 ;;
+    -h|--help) sed -n '2,5p' "$0"; exit 0 ;;
+    *) gf_die "Unknown option: $1" ;;
+  esac
+done
+
+mkdir -p "$GF_OUT"
+LOG="$GF_OUT/import.log"
+ESC="$(printf '\033')"
+strip_ansi() { sed "s/${ESC}\[[0-9;]*m//g"; }
+
+gf_timeout "$TMO" "$GODOT_BIN" --headless --path "$GODOT_PROJECT_DIR" --import 2>&1 | strip_ansi >"$LOG"
+CODE=${PIPESTATUS[0]}
+MODE="--import"
+# Older Godot ignores unknown flags (and would run the game): fall back if the log shows no editor scan.
+if [[ $CODE -eq 124 ]] || ! grep -qiE 'scan|reimport|import' "$LOG"; then
+  gf_timeout "$TMO" "$GODOT_BIN" --headless --path "$GODOT_PROJECT_DIR" --editor --quit 2>&1 | strip_ansi >"$LOG"
+  CODE=${PIPESTATUS[0]}
+  MODE="--editor --quit"
+fi
+
+[[ $VERBOSE -eq 1 ]] && cat "$LOG"
+
+ERRORS="$(grep -E '^(ERROR|SCRIPT ERROR):' "$LOG" | sort -u)"
+# Godot only retries changed files: an asset that failed earlier keeps valid=false in its .import file.
+INVALID="$(grep -rlx --include='*.import' 'valid=false' "$GODOT_PROJECT_DIR" 2>/dev/null | grep -v '/\.godot/' \
+           | sed -e "s|^$GODOT_PROJECT_DIR/|res://|" -e 's/\.import$//' | sort)"
+[[ -n "$INVALID" ]] && ERRORS="$(printf '%s\n%s' "$ERRORS" "$(sed 's/^/ERROR: Invalid import (valid=false): /' <<<"$INVALID")" | grep . | sort -u)"
+NE=$(printf '%s' "$ERRORS" | grep -c . || true)
+NW=$(grep -cE '^(WARNING|USER WARNING):' "$LOG" || true)
+
+if [[ $CODE -eq 124 ]]; then
+  echo "IMPORT FAILED (timeout after ${TMO}s, mode $MODE) — log: ${LOG#$GF_REPO/}"
+  exit 1
+fi
+if [[ $NE -eq 0 ]]; then
+  echo "IMPORT OK ($NW warnings, mode $MODE)"
+  exit 0
+fi
+echo "IMPORT FAILED ($NE errors, $NW warnings, mode $MODE) — log: ${LOG#$GF_REPO/}"
+# Files that failed first, then the remaining errors
+printf '%s\n' "$ERRORS" | grep -E "Error importing|Invalid import" | gf_rel
+printf '%s\n' "$ERRORS" | grep -vE "Error importing|Invalid import" | gf_rel | head -n 30
+exit 1

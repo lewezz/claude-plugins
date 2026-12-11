@@ -1,17 +1,17 @@
 extends Node
-## Godot Forge — puente para agentes.
-## Autoload INACTIVO salvo que el juego se lance con argumentos de usuario --gf-*
-## (después de "--" en la línea de comandos). En builds de release se elimina solo.
+## godot-forge — agent bridge.
+## Autoload INACTIVE unless the game is launched with --gf-* user args
+## (after "--" on the command line). Frees itself in release builds.
 ##
-## Argumentos:
-##   --gf-frames=N            frames a simular antes de terminar (por defecto 120)
-##   --gf-input=SPEC          secuencia de input: "wait:30,move_right:60,jump:5,move_right+jump:20"
-##   --gf-shot=RUTA.png       guarda una captura al final (no funciona con --headless)
-##   --gf-shots-every=N       además, una captura cada N frames (RUTA_0001.png, ...)
-##   --gf-report=RUTA.json    informe JSON: árbol de escena, propiedades vigiladas, métricas
-##   --gf-tree-depth=N        profundidad máxima del árbol en el informe (por defecto 6)
-##   --gf-watch=A:prop;B:prop rutas (relativas a la escena actual) y propiedades a registrar
-##   --gf-timescale=X         Engine.time_scale (acelera simulaciones largas)
+## Arguments:
+##   --gf-frames=N            frames to simulate before quitting (default 120)
+##   --gf-input=SPEC          input sequence: "wait:30,move_right:60,jump:5,move_right+jump:20"
+##   --gf-shot=PATH.png       save a screenshot at the end (not with --headless)
+##   --gf-shots-every=N       also a screenshot every N frames (PATH_0001.png, ...)
+##   --gf-report=PATH.json    JSON report: scene tree, watched properties, metrics
+##   --gf-tree-depth=N        max tree depth in the report (default 6)
+##   --gf-watch=A:prop;B:prop paths (relative to the current scene) and properties to record
+##   --gf-timescale=X         Engine.time_scale
 
 var _args := {}
 var _frame := 0
@@ -31,7 +31,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if _args.has("timescale"):
 		Engine.time_scale = float(_args["timescale"])
-	print("[GF] bridge activo: ", _args)
+	print("[GF] bridge active: ", _args)
 	_run.call_deferred()
 
 func _run() -> void:
@@ -40,7 +40,7 @@ func _run() -> void:
 	var shots_every: int = int(_args.get("shots-every", "0"))
 	var start_ms := Time.get_ticks_msec()
 
-	# Espera a que la escena principal esté lista
+	# Wait for the main scene to be ready
 	await get_tree().process_frame
 	await get_tree().process_frame
 
@@ -71,9 +71,9 @@ func _run() -> void:
 		if f:
 			f.store_string(JSON.stringify(report, "  "))
 			f.close()
-			print("[GF] informe: ", _args["report"])
+			print("[GF] report: ", _args["report"])
 		else:
-			push_error("[GF] no se pudo escribir el informe en %s" % _args["report"])
+			push_error("[GF] could not write the report to %s" % _args["report"])
 	print("[GF] DONE frames=%d" % _frame)
 	get_tree().quit(0)
 
@@ -99,7 +99,7 @@ func _parse_input(spec: String) -> Array:
 				if InputMap.has_action(a):
 					actions.append(a)
 				else:
-					push_warning("[GF] acción de input desconocida: '%s' (revisa Project Settings > Input Map)" % a)
+					push_warning("[GF] unknown input action: '%s' (check Project Settings > Input Map)" % a)
 		out.append({"actions": actions, "frames": frames})
 	return out
 
@@ -115,7 +115,7 @@ func _sample_watch() -> void:
 		var node := scene.get_node_or_null(NodePath(parts[0]))
 		var key: String = String(item)
 		if node == null:
-			sample[key] = "<nodo no encontrado>"
+			sample[key] = "<node not found>"
 		else:
 			sample[key] = var_to_str(node.get(parts[1]))
 	_watch_log.append(sample)
@@ -125,13 +125,13 @@ func _screenshot(path: String) -> void:
 	var tex := get_viewport().get_texture()
 	var img: Image = tex.get_image() if tex else null
 	if img == null or img.is_empty():
-		push_warning("[GF] captura no disponible (¿modo --headless?)")
+		push_warning("[GF] screenshot unavailable (--headless mode?)")
 		return
 	var err := img.save_png(path)
 	if err == OK:
-		print("[GF] captura: ", path)
+		print("[GF] screenshot: ", path)
 	else:
-		push_error("[GF] error guardando captura: %s" % error_string(err))
+		push_error("[GF] error saving screenshot: %s" % error_string(err))
 
 func _scene_path() -> String:
 	var s := get_tree().current_scene

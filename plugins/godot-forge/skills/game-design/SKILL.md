@@ -1,32 +1,35 @@
 ---
 name: game-design
-description: Documentación de diseño de juego para trabajar con agentes — GDD vivo, specs de feature con criterios de aceptación comprobables, backlog y notas de playtest. Úsala al definir o cambiar mecánicas, escribir una spec, priorizar el backlog o convertir una idea vaga en trabajo implementable.
+description: Game design documentation for agent work — living GDD, feature specs with checkable acceptance criteria, backlog and playtest notes. Use it when defining or changing mechanics, writing a spec, prioritizing the backlog or turning a vague idea into implementable work.
 ---
 
-# Diseño de juego orientado a agentes
+# Agent-oriented game design
 
-Los documentos viven en `docs/` del proyecto (los crea `gf-init`):
+Documents live in the project's `docs/` (created by `gft-init`):
 
-| Archivo | Para qué |
+| File | Purpose |
 |---|---|
-| `docs/gdd.md` | Visión, pilares, core loop, mecánicas, controles, estética. Corto y vivo. Plantilla: [templates/gdd.md](templates/gdd.md) |
-| `docs/backlog.md` | Lista priorizada de features/bugs con estado. Plantilla: [templates/backlog.md](templates/backlog.md) |
-| `docs/specs/NNN-nombre.md` | Una spec por feature. Plantilla: [templates/feature-spec.md](templates/feature-spec.md) |
-| `docs/playtests/AAAA-MM-DD.md` | Observaciones de playtests (automáticos o del humano) |
+| `docs/gdd.md` | Vision, pillars, core loop, mechanics, controls, aesthetics. Short and alive. Template: [templates/gdd.md](templates/gdd.md) |
+| `docs/backlog.md` | Prioritized features/bugs with status. Template: [templates/backlog.md](templates/backlog.md) |
+| `docs/specs/NNN-name.md` | One spec per feature. Template: [templates/feature-spec.md](templates/feature-spec.md) |
+| `docs/playtests/YYYY-MM-DD.md` | Playtest observations (automated or human) |
+| `docs/audits/qol-YYYY-MM-DD.md` | QoL audits (`qol-audit` workflow) |
 
-## Reglas
-1. **Lee el GDD antes de proponer nada.** Si la petición contradice los pilares, dilo y pregunta.
-2. **Criterios de aceptación comprobables por máquina.** Mal: "el salto se siente bien". Bien: "Mantener `jump` 1 frame desde el suelo eleva al jugador entre 48 y 64 px; mantenerlo 15 frames, entre 96 y 128 px". Si algo es subjetivo (game feel), márcalo como `[humano]` para que lo valide el usuario y da valores iniciales ajustables en un `.tres`.
-3. **Nombres concretos**: acciones de input, nombres de nodos, señales, recursos de datos y escenas afectadas. Los agentes de implementación y QA los usan literalmente.
-4. **Números de balance en Resources**, nunca en el texto del código. La spec da los valores iniciales.
-5. **Alcance pequeño**: si una spec tiene más de ~5 criterios o toca más de ~3 sistemas, divídela.
-6. Mantén el backlog: al crear una spec añade la línea; al cerrarla márcala hecha con la fecha.
-7. Registra en el GDD sólo decisiones ya tomadas; las dudas van en "Preguntas abiertas" de la spec.
+## Rules
+1. **Read the GDD before proposing anything.** If the request contradicts the pillars, say so and ask.
+2. **Machine-checkable acceptance criteria.** Bad: "the jump feels good". Good: "Holding `jump` 1 frame from the ground lifts the player 48–64 px; holding it 15 frames, 96–128 px". Mark subjective items (game feel) `[human]` for the user to validate and give tunable starting values in a `.tres`.
+3. **Concrete names**: input actions, node names, signals, data resources and affected scenes. Implementation and QA agents use them literally.
+4. **Balance numbers in Resources**, never in code text. The spec gives starting values.
+5. **Small scope**: if a spec has more than ~5 criteria or touches more than ~3 systems, split it.
+6. Keep the backlog: add the line when creating a spec; mark it done with the date when closing.
+7. Record only decisions already made in the GDD; doubts go to the spec's "Open questions".
+8. **Specialists**: list in the spec the specialist agents the feature needs (feel, QoL, UI, narrative, art, audio, level, VFX, release) so the orchestrator involves them.
 
-## Convertir una idea en spec
-1. Reformula la idea en una frase de "el jugador puede...".
-2. Identifica qué pilar del GDD sirve.
-3. Define el comportamiento como reglas + casos límite.
-4. Escribe criterios de aceptación (automatizables primero).
-5. Lista los datos ajustables con valores iniciales.
-6. Lista preguntas abiertas: si alguna bloquea, pregunta al usuario antes de pasar a implementación.
+## Turning an idea into a spec
+1. Rephrase the idea as one "the player can..." sentence.
+2. Identify which GDD pillar it serves.
+3. Define behavior as rules + edge cases.
+4. Write acceptance criteria (automatable first).
+5. List tunable data with starting values.
+6. List the specialists needed.
+7. List open questions: if one blocks, ask the user before implementation.

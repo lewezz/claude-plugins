@@ -1,25 +1,25 @@
 # claude-plugins
 
-Catálogo de plugins para Claude Code.
+Claude Code plugin catalog (marketplace name: `forge-plugins`).
 
-| Plugin | Para qué | Versión |
+| Plugin | Purpose | Version |
 |---|---|---|
-| [godot-forge](plugins/godot-forge) | Juegos en Godot 4 con C#: agentes, flujos, verificación automática | 0.1.0 |
+| [godot-forge](plugins/godot-forge) | Godot 4 C# games: agents, workflows, automatic verification | 0.1.0 |
 
-## Instalar
+## Install
 
 ```
 /plugin marketplace add TU_USUARIO/claude-plugins
 /plugin install godot-forge@forge-plugins
 ```
 
-Activa la actualización automática en `/plugin` → **Marketplaces** → `forge-plugins`.
+Enable auto-update in `/plugin` → **Marketplaces** → `forge-plugins`.
 
-## Añadir un plugin nuevo
+## Adding a plugin
 
-1. Crea `plugins/<nombre>/` con su `.claude-plugin/plugin.json`.
-2. Añádelo a la lista `plugins` de `.claude-plugin/marketplace.json`.
-3. Valida: `claude plugin validate ./plugins/<nombre>` y `claude plugin validate .`
-4. Versiona cada plugin por separado: etiquetas `<plugin>-vX.Y.Z`.
+1. Create `plugins/<name>/` with its `.claude-plugin/plugin.json`.
+2. Add it to the `plugins` list in `.claude-plugin/marketplace.json`.
+3. Validate: `claude plugin validate ./plugins/<name>` and `claude plugin validate .`
+4. Version each plugin separately: tags `<plugin>-vX.Y.Z`.
 
-Desarrollo local sin instalar: `claude --plugin-dir ./plugins/<nombre>`.
+Local development without installing: `claude --plugin-dir ./plugins/<name>`.

@@ -1,73 +1,73 @@
 ---
 name: godot-csharp
-description: Reglas y trampas de Godot 4 con C# (.NET). Úsala SIEMPRE antes de escribir o modificar código C# de un proyecto Godot — scripts de nodos, señales, [Export], ciclo de vida, input, física, recursos — y al revisar código o corregir errores de compilación de Godot.
+description: Rules and pitfalls of Godot 4 with C# (.NET). Use it ALWAYS before writing or modifying C# in a Godot project — node scripts, signals, [Export], lifecycle, input, physics, resources — and when reviewing code or fixing Godot build errors.
 ---
 
-# Godot 4 + C#: reglas obligatorias
+# Godot 4 + C#: mandatory rules
 
-Estás en **Godot 4 (.NET)**. Gran parte del código de Godot que conoces es de Godot 3 o de GDScript: no lo traduzcas de memoria, comprueba esta guía. Ante la duda sobre una API, busca en el propio proyecto (`grep`) o en la documentación de la versión fijada en `.godot-forge/config.env` / el `.csproj` (`Godot.NET.Sdk/x.y.z`).
+You are in **Godot 4 (.NET)**. Much of the Godot code you know is Godot 3 or GDScript: do not translate from memory, check this guide. When unsure about an API, search the project itself (`grep`) or the docs for the version pinned in the `.csproj` (`Godot.NET.Sdk/x.y.z`).
 
-## 1. Estructura de un script
+## 1. Script structure
 
 ```csharp
 using Godot;
 
-namespace MiJuego.Player;            // opcional, pero coherente en todo el proyecto
+namespace MyGame.Player;            // optional, but consistent across the project
 
-public partial class Player : CharacterBody2D   // SIEMPRE partial; el nombre = nombre del archivo (Player.cs)
+public partial class Player : CharacterBody2D   // ALWAYS partial; class name = file name (Player.cs)
 {
-    [Signal] public delegate void HealthChangedEventHandler(int current, int max); // termina en EventHandler
+    [Signal] public delegate void HealthChangedEventHandler(int current, int max); // ends in EventHandler
 
     [Export] public float Speed { get; set; } = 200f;
     [Export] public PackedScene BulletScene { get; set; }
-    [Export] private Node2D _muzzle;     // también vale en campos privados
+    [Export] private Node2D _muzzle;     // private fields work too
 
     private AnimatedSprite2D _sprite;
 
     public override void _Ready()
     {
-        _sprite = GetNode<AnimatedSprite2D>("AnimatedSprite2D"); // cachear referencias en _Ready
+        _sprite = GetNode<AnimatedSprite2D>("AnimatedSprite2D"); // cache references in _Ready
     }
 
-    public override void _PhysicsProcess(double delta)            // delta es double
+    public override void _PhysicsProcess(double delta)            // delta is double
     {
         var dir = Input.GetVector("move_left", "move_right", "move_up", "move_down");
         Velocity = dir * Speed;
-        MoveAndSlide();                                            // sin argumentos
+        MoveAndSlide();                                            // no arguments
     }
 }
 ```
 
-- **`partial` siempre** en clases que heredan de un tipo de Godot (los source generators lo necesitan).
-- **Clase = archivo**: `Player.cs` → `class Player`. Si no coinciden, el nodo pierde el script.
-- Tras añadir/renombrar un `[Export]` o una `[Signal]` hay que **compilar** (`gf-build`) para que el editor y las escenas lo vean.
-- Los vectores usan `X`, `Y`, `Z` en mayúscula. `Vector2.Zero`, `Vector2.Right`, etc.
-- `float` para la mayoría de propiedades de Godot (`Position`, `Rotation`), pero `delta` llega como `double`: convierte con `(float)delta`.
+- **Always `partial`** on classes deriving from a Godot type (source generators need it).
+- **Class = file**: `Player.cs` → `class Player`. If they differ, the node loses its script.
+- After adding/renaming an `[Export]` or a `[Signal]`, **build** (`gft-build`) so the editor and scenes see it.
+- Vectors use uppercase `X`, `Y`, `Z`. `Vector2.Zero`, `Vector2.Right`, etc.
+- Most Godot properties are `float` (`Position`, `Rotation`), but `delta` is `double`: convert with `(float)delta`.
 
-## 2. Señales
+## 2. Signals
 
 ```csharp
-// Declarar
+// Declare
 [Signal] public delegate void DiedEventHandler();
-// Emitir
+// Emit
 EmitSignal(SignalName.Died);
-// Conectar (preferido: evento C# generado)
+// Connect (preferred: generated C# event)
 enemy.Died += OnEnemyDied;
 button.Pressed += OnStartPressed;
-// Desconectar cuando el emisor vive más que el receptor
+// Disconnect when the emitter outlives the receiver
 public override void _ExitTree() => enemy.Died -= OnEnemyDied;
-// Alternativa con Callable
+// Alternative with Callable
 timer.Connect(Timer.SignalName.Timeout, Callable.From(OnTimeout));
 ```
-- Las lambdas conectadas con `+=` **no se desconectan solas**: guarda el delegado o usa métodos.
-- Las señales de una `[Signal]` sólo aceptan parámetros compatibles con Variant (tipos primitivos, structs de Godot, `GodotObject`, `Godot.Collections.*`).
+- Lambdas connected with `+=` **are not disconnected automatically**: keep the delegate or use methods.
+- `[Signal]` parameters must be Variant-compatible (primitives, Godot structs, `GodotObject`, `Godot.Collections.*`).
 
-## 3. Tabla Godot 3 → Godot 4 (errores más frecuentes)
+## 3. Godot 3 → Godot 4 table (most frequent errors)
 
-| ❌ Godot 3 / GDScript-ismo | ✅ Godot 4 C# |
+| ❌ Godot 3 / GDScript-ism | ✅ Godot 4 C# |
 |---|---|
 | `KinematicBody2D`, `Spatial` | `CharacterBody2D`, `Node3D` |
-| `MoveAndSlide(velocity, Vector2.Up)` | `Velocity = v; MoveAndSlide();` (`UpDirection` es propiedad) |
+| `MoveAndSlide(velocity, Vector2.Up)` | `Velocity = v; MoveAndSlide();` (`UpDirection` is a property) |
 | `scene.Instance()` | `scene.Instantiate<T>()` |
 | `GetTree().ChangeScene("...")` | `GetTree().ChangeSceneToFile("res://...")` |
 | `Godot.Object`, `Reference` | `GodotObject`, `RefCounted` |
@@ -76,49 +76,49 @@ timer.Connect(Timer.SignalName.Timeout, Callable.From(OnTimeout));
 | `EmitSignal("died")` | `EmitSignal(SignalName.Died)` |
 | `Engine.EditorHint` | `Engine.IsEditorHint()` |
 | `Translation` (3D) | `Position` |
-| `TileMap` | nodos `TileMapLayer` (uno por capa) |
+| `TileMap` | `TileMapLayer` nodes (one per layer) |
 | `OS.WindowSize` | `DisplayServer.WindowGetSize()` / `GetWindow().Size` |
-| `rand_range` | `GD.RandRange(a, b)` o `Random.Shared` |
+| `rand_range` | `GD.RandRange(a, b)` or `Random.Shared` |
 | `export(int) var x` | `[Export] public int X { get; set; }` |
-| `onready var` | asignar en `_Ready()` |
-| `Tween` como nodo | `var t = CreateTween(); t.TweenProperty(this, "position", target, 0.3);` |
+| `onready var` | assign in `_Ready()` |
+| `Tween` as a node | `var t = CreateTween(); t.TweenProperty(this, "position", target, 0.3);` |
 
-`gf-check` detecta muchos de estos automáticamente.
+`gft-check` detects many of these automatically.
 
-## 4. Ciclo de vida y escena
+## 4. Lifecycle and scene
 
-- Orden: constructor → `_EnterTree` → `_Ready` (hijos antes que padres) → `_Process`/`_PhysicsProcess` → `_ExitTree`.
-- **No uses el constructor** para tocar nodos: aún no están en el árbol. Usa `_Ready`.
-- Física y movimiento en `_PhysicsProcess`; visuales/UI en `_Process`; input puntual en `_UnhandledInput(InputEvent e)`.
-- `QueueFree()` en vez de `Free()`. Comprueba `IsInstanceValid(node)` si guardas referencias a nodos que pueden morir.
-- Añadir nodos durante señales de física: `CallDeferred(Node.MethodName.AddChild, nodo)` o `Callable.From(() => AddChild(nodo)).CallDeferred()`.
-- Rutas de nodos: prefiere `[Export]` de referencias o nombres únicos (`%Nombre` con "Access as Unique Name") antes que rutas largas `"../../X/Y"`.
-- Autoloads: accede vía un singleton estático asignado en su `_Ready` (`public static GameState Instance { get; private set; }`) en lugar de `GetNode("/root/...")`.
+- Order: constructor → `_EnterTree` → `_Ready` (children before parents) → `_Process`/`_PhysicsProcess` → `_ExitTree`.
+- **Do not use the constructor** to touch nodes: they are not in the tree yet. Use `_Ready`.
+- Physics and movement in `_PhysicsProcess`; visuals/UI in `_Process`; one-off input in `_UnhandledInput(InputEvent e)`.
+- `QueueFree()` instead of `Free()`. Check `IsInstanceValid(node)` if you keep references to nodes that may die.
+- Adding nodes during physics callbacks: `CallDeferred(Node.MethodName.AddChild, node)` or `Callable.From(() => AddChild(node)).CallDeferred()`.
+- Node paths: prefer `[Export]` references or unique names (`%Name` with "Access as Unique Name") over long paths like `"../../X/Y"`.
+- Autoloads: access via a static singleton set in its `_Ready` (`public static GameState Instance { get; private set; }`) instead of `GetNode("/root/...")`.
 
 ## 5. Input
 
-- Nunca teclas hardcodeadas: define acciones en *Project Settings → Input Map* (o en `project.godot` sección `[input]`) y usa `Input.IsActionPressed("jump")`, `Input.GetVector(...)`.
-- Al crear una acción nueva, **añádela a project.godot** y documenta su nombre en la spec: los tests automáticos (`gf-run --input`) dependen de esos nombres.
+- Never hardcode keys: define actions in *Project Settings → Input Map* (or the `[input]` section of `project.godot`) and use `Input.IsActionPressed("jump")`, `Input.GetVector(...)`.
+- When creating a new action, **add it to project.godot** and write its name in the spec: automated tests (`gft-run --input`) depend on those names.
 
-## 6. Rendimiento y memoria (lo que el reviewer va a mirar)
+## 6. Performance and memory (what the reviewer checks)
 
-- Nada de `GetNode`, LINQ, `new List<>()` o boxing en `_Process`/`_PhysicsProcess` por frame: cachea.
-- `StringName`/`NodePath` constantes: usa `SignalName.X`, `MethodName.X`, `PropertyName.X` o `static readonly StringName`.
-- Colecciones que van a Godot: `Godot.Collections.Array<T>` / `Dictionary<K,V>`; internas: colecciones de .NET.
-- Objetos que se crean/destruyen mucho (balas, partículas): pooling.
-- Las excepciones C# no tiradas dentro de callbacks de Godot no tumban el juego, sólo se registran: **lee el log** (`gf-run` lo resume).
+- No `GetNode`, LINQ, `new List<>()` or boxing per frame in `_Process`/`_PhysicsProcess`: cache.
+- Constant `StringName`/`NodePath`: use `SignalName.X`, `MethodName.X`, `PropertyName.X` or `static readonly StringName`.
+- Collections passed to Godot: `Godot.Collections.Array<T>` / `Dictionary<K,V>`; internal ones: .NET collections.
+- Objects created/destroyed often (bullets, particles): pooling.
+- C# exceptions thrown inside Godot callbacks do not crash the game, they are only logged: **read the log** (`gft-run` summarizes it).
 
-## 7. Datos y recursos
+## 7. Data and resources
 
-- Datos de diseño (stats, oleadas, ítems) en clases `[GlobalClass] public partial class EnemyStats : Resource` con `[Export]`, guardadas como `.tres`. Así el diseñador las edita sin tocar código.
-- Cargar: `GD.Load<PackedScene>("res://...")` o mejor `[Export] PackedScene`. `ResourceLoader.LoadThreadedRequest` para cargas grandes.
-- `res://` = carpeta del proyecto; `user://` = datos del jugador (partidas guardadas).
+- Design data (stats, waves, items) in `[GlobalClass] public partial class EnemyStats : Resource` classes with `[Export]`, saved as `.tres`. Designers edit them without touching code.
+- Load: `GD.Load<PackedScene>("res://...")` or better `[Export] PackedScene`. `ResourceLoader.LoadThreadedRequest` for large loads.
+- `res://` = project folder; `user://` = player data (saves, settings).
 
-## 8. Antes de dar una tarea por terminada
+## 8. Before declaring a task done
 
-1. `gf-check` sin errores.
-2. `gf-build` → `BUILD OK`.
-3. `gf-run` sobre la escena afectada sin errores en el log (y con `--input`/`--watch` si hay comportamiento que verificar).
-4. `gf-test` si el proyecto tiene tests.
+1. `gft-check` with no errors.
+2. `gft-build` → `BUILD OK`.
+3. `gft-run` on the affected scene with no errors in the log (with `--input`/`--watch` if there is behavior to verify).
+4. `gft-test` if the project has tests.
 
-Más detalle sobre escenas: skill `godot-scenes`. Sobre verificación: skill `godot-verify`.
+Scenes: `godot-scenes` skill. Verification: `godot-verify` skill.

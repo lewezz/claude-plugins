@@ -1,17 +1,19 @@
 ---
 name: init
-description: Prepara el proyecto Godot C# actual para trabajar con los agentes de Godot Forge (config, puente de pruebas, docs) y comprueba el entorno.
+description: Prepare the current Godot C# project for the godot-forge agents (config, test bridge, docs) and check the environment. Modifies project files, so it only runs when the user invokes it.
 disable-model-invocation: true
 ---
 
-# Inicializar Godot Forge en este proyecto
+# Initialize godot-forge in this project
 
-1. Ejecuta `gf-init --check` y muestra el diagnóstico. Si falta Godot .NET, dotnet o el `.csproj`, explica al usuario cómo resolverlo (en Windows: `GODOT_BIN` debe apuntar al `*_console.exe`; el `.csproj` se crea abriendo el proyecto en el editor → Project → Tools → C# → Create C# solution) y para.
-2. Ejecuta `gf-init`. Explica en una línea cada cambio que hizo (config, autoload `GodotForgeBridge`, docs, .gitignore).
-3. Ejecuta `gf-build` y `gf-run --no-build -f 60`. Si algo falla, diagnostica: no sigas con el resto hasta que el juego arranque.
-4. Lee `project.godot` (nombre, escena principal, acciones de input, autoloads, capas) y recorre la estructura del proyecto. Con eso:
-   - Si `docs/gdd.md` es la plantilla vacía y el proyecto ya tiene contenido, rellena lo que se deduce del código (controles, entidades, escenas) marcando con `(deducido)` lo que no esté confirmado, y pregunta al usuario la visión y los pilares.
-   - Añade (o actualiza) en el `CLAUDE.md` de la raíz del repo una sección `## Proyecto Godot` con: versión de Godot y del SDK, ruta del proyecto, escena principal, convenciones observadas (namespaces, carpetas, nombres), autoloads, acciones de input, y "Usa los agentes de godot-forge y verifica con gf-check/gf-build/gf-run/gf-test". Máximo ~30 líneas. No dupliques lo que ya diga.
-5. Si no hay tests, ofrece montar GdUnit4 (skill `godot-testing`) como siguiente paso.
+Reply to the user in the user's language; write code, comments and repo docs in English unless the project's CLAUDE.md says otherwise.
 
-Termina con un resumen de 3-5 líneas: qué está listo, qué falta y el comando para empezar (`/godot-forge:feature <descripción>`).
+1. Run `gft-init --check` and show the diagnostics. If Godot .NET, dotnet or the `.csproj` is missing, explain how to fix it (on Windows `GODOT_BIN` must point to the `*_console.exe`; the `.csproj` is created by opening the project in the editor → Project → Tools → C# → Create C# solution) and stop.
+2. Run `gft-init`. Explain each change in one line (config, `GodotForgeBridge` autoload, docs, .gitignore).
+3. Run `gft-import`, `gft-build` and `gft-run --no-build -f 60`. If something fails, diagnose: do not continue until the game starts.
+4. Read `project.godot` (name, main scene, input actions, autoloads, layers) and walk the project structure. Then:
+   - If `docs/gdd.md` is the empty template and the project has content, fill what can be deduced from the code (controls, entities, scenes), marking unconfirmed items `(deduced)`, and ask the user for the vision and pillars.
+   - Add (or update) a `## Godot project` section in the repo root `CLAUDE.md` with: Godot and SDK version, project path, main scene, observed conventions (namespaces, folders, names), autoloads, input actions, and "Use the godot-forge agents and verify with gft-check/gft-build/gft-run/gft-test". Max ~30 lines. Do not duplicate what it already says.
+5. If there are no tests, offer to set up GdUnit4 (`godot-testing` skill) as the next step.
+
+End with a 3-5 line summary: what is ready, what is missing and the command to start (`/godot-forge:feature <description>`).

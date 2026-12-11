@@ -1,39 +1,39 @@
-# GDD — <Nombre del juego>
+# GDD — <Game name>
 
-> Documento vivo. Sólo decisiones tomadas. Las dudas van a las specs.
+> Living document. Decisions only. Doubts go to specs.
 
-## Visión (1-2 frases)
-<Qué es y qué siente el jugador>
+## Vision (1-2 sentences)
+<What it is and what the player feels>
 
-## Pilares (máx. 3)
-1. 
-2. 
-3. 
+## Pillars (max 3)
+1.
+2.
+3.
 
 ## Core loop
-<acción → recompensa → progresión>
+<action → reward → progression>
 
-## Plataforma y alcance
-- Plataformas objetivo:
+## Platform and scope
+- Target platforms:
 - 2D / 3D:
-- Resolución base / estilo de cámara:
-- Duración objetivo de una partida / del juego:
+- Base resolution / camera style:
+- Target session / game length:
 
-## Controles (acciones del Input Map)
-| Acción | Teclado | Mando | Uso |
+## Controls (Input Map actions)
+| Action | Keyboard | Gamepad | Use |
 |---|---|---|---|
-| move_left / move_right | A / D | stick izq. | Movimiento |
+| move_left / move_right | A / D | left stick | Movement |
 
-## Mecánicas
-### <Mecánica>
-Reglas. Valores en `data/...tres`.
+## Mechanics
+### <Mechanic>
+Rules. Values in `data/...tres`.
 
-## Entidades
-| Entidad | Escena | Comportamiento resumido |
+## Entities
+| Entity | Scene | Behavior summary |
 |---|---|---|
 
-## Estética y audio
-Referencias, paleta, tono.
+## Aesthetics and audio
+References, palette, tone.
 
-## Fuera de alcance (por ahora)
-- 
+## Out of scope (for now)
+-

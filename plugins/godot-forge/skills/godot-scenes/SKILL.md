@@ -1,22 +1,22 @@
 ---
 name: godot-scenes
-description: Cómo crear y editar escenas (.tscn) y recursos (.tres) de Godot 4 de forma segura desde texto, y cómo componer nodos. Úsala antes de crear o modificar cualquier .tscn/.tres, añadir nodos, colisiones, UI o niveles.
+description: How to create and edit Godot 4 scenes (.tscn) and resources (.tres) safely as text, and how to compose nodes. Use it before creating or modifying any .tscn/.tres, adding nodes, collisions, UI or levels, or adding assets that Godot must import.
 ---
 
-# Escenas de Godot 4 sin editor
+# Godot 4 scenes without the editor
 
-Los `.tscn` son texto, pero frágiles. Reglas:
+`.tscn` files are text, but fragile. Rules:
 
-## 1. Preferencias (de más a menos segura)
+## 1. Preferences (safest first)
 
-1. **Escena pequeña + código**: crea una escena mínima (raíz + hijos estructurales) y genera el resto en `_Ready()` desde C# cuando sean cosas repetitivas (p. ej. instanciar 20 enemigos).
-2. **Editar un .tscn existente**: cambios localizados (añadir un nodo, cambiar una propiedad). Respeta el formato existente.
-3. **Escribir un .tscn nuevo a mano**: válido para escenas pequeñas siguiendo la plantilla de abajo.
-4. Nunca reescribas por completo una escena grande hecha en el editor: perderás datos (UIDs, metadatos, ajustes de import).
+1. **Small scene + code**: create a minimal scene (root + structural children) and build repetitive parts in `_Ready()` from C# (e.g. spawning 20 enemies).
+2. **Edit an existing .tscn**: localized changes (add a node, change a property). Respect the existing format.
+3. **Write a new .tscn by hand**: fine for small scenes following the template below.
+4. Never fully rewrite a large editor-made scene: you lose data (UIDs, metadata, import settings).
 
-Después de tocar cualquier .tscn: el hook ejecuta `gf-check` (rutas, IDs, nodo raíz). Luego `gf-run res://ruta.tscn` para comprobar que carga sin errores.
+After touching any .tscn the hook runs `gft-check` (paths, IDs, root node). Then `gft-run res://path.tscn` to check it loads without errors.
 
-## 2. Plantilla mínima válida
+## 2. Minimal valid template
 
 ```ini
 [gd_scene load_steps=3 format=3]
@@ -39,24 +39,24 @@ shape = SubResource("RectangleShape2D_body")
 position_smoothing_enabled = true
 ```
 
-Reglas del formato:
-- Cabecera `[gd_scene load_steps=N format=3]`. `load_steps` = nº de ext_resource + sub_resource + 1 (si se equivoca, Godot lo corrige; no es crítico).
-- Puedes **omitir `uid="uid://..."`**: Godot lo regenera. Nunca inventes UIDs con formato aleatorio ni copies UIDs de otra escena.
-- Orden: `ext_resource` → `sub_resource` → `node`s. Un solo nodo sin `parent` (la raíz). Hijos directos: `parent="."`; nietos: `parent="Hijo"`; más abajo: `parent="Hijo/Nieto"`.
-- IDs: cadenas únicas dentro del archivo; las referencias son `ExtResource("id")` y `SubResource("id")`.
-- Propiedades de nodo en **snake_case** del motor (`position`, `collision_layer`); las propiedades `[Export]` de tus scripts C# con **su nombre C#** (`Speed`).
-- Instanciar otra escena: `[ext_resource type="PackedScene" path="res://enemies/Slime.tscn" id="2_slime"]` y `[node name="Slime" parent="." instance=ExtResource("2_slime")]`.
-- Valores: `Vector2(1, 2)`, `Color(1, 0, 0, 1)`, `NodePath("../Player")`, arrays `[1, 2]`.
+Format rules:
+- Header `[gd_scene load_steps=N format=3]`. `load_steps` = ext_resource + sub_resource count + 1 (Godot fixes it if wrong; not critical).
+- You may **omit `uid="uid://..."`**: Godot regenerates it. Never invent random-looking UIDs or copy UIDs from another scene.
+- Order: `ext_resource` → `sub_resource` → `node`s. Exactly one node without `parent` (the root). Direct children: `parent="."`; grandchildren: `parent="Child"`; deeper: `parent="Child/Grandchild"`.
+- IDs: unique strings within the file; references are `ExtResource("id")` and `SubResource("id")`.
+- Node properties in the engine's **snake_case** (`position`, `collision_layer`); `[Export]` properties of your C# scripts use **their C# name** (`Speed`).
+- Instance another scene: `[ext_resource type="PackedScene" path="res://enemies/Slime.tscn" id="2_slime"]` and `[node name="Slime" parent="." instance=ExtResource("2_slime")]`.
+- Values: `Vector2(1, 2)`, `Color(1, 0, 0, 1)`, `NodePath("../Player")`, arrays `[1, 2]`.
 
-## 3. Composición recomendada
+## 3. Recommended composition
 
-- **Una escena por entidad** (Player, Enemy, Bullet, Pickup, HUD) e instánciala en los niveles.
-- **Componentes como nodos hijos** reutilizables (`HealthComponent`, `HitboxComponent`, `Hurtbox`) con su script C# y señales, en vez de herencia profunda.
-- Raíz del nivel: `Node2D` / `Node3D` con hijos `World`, `Entities`, `UI` (`CanvasLayer`).
-- Colisiones: define y documenta las capas en `project.godot` (`layer_names/2d_physics/layer_1="world"`, etc.) y úsalas por nombre en la spec.
-- UI: `CanvasLayer` → `Control` con anchors/containers (`MarginContainer`, `VBoxContainer`); evita posiciones absolutas.
+- **One scene per entity** (Player, Enemy, Bullet, Pickup, HUD), instanced in levels.
+- **Components as reusable child nodes** (`HealthComponent`, `HitboxComponent`, `Hurtbox`) with their own C# script and signals, instead of deep inheritance.
+- Level root: `Node2D` / `Node3D` with children `World`, `Entities`, `UI` (`CanvasLayer`).
+- Collisions: name and document layers in `project.godot` (`layer_names/2d_physics/layer_1="world"`, etc.) and refer to them by name in the spec.
+- UI: `CanvasLayer` → `Control` with anchors/containers (`MarginContainer`, `VBoxContainer`); avoid absolute positions. Details: `godot-ui` skill.
 
-## 4. Recursos de datos (.tres)
+## 4. Data resources (.tres)
 
 ```ini
 [gd_resource type="Resource" script_class="EnemyStats" load_steps=2 format=3]
@@ -68,8 +68,8 @@ script = ExtResource("1_stats")
 MaxHealth = 30
 Speed = 80.0
 ```
-La clase C# debe llevar `[GlobalClass]` y heredar de `Resource`.
+The C# class must have `[GlobalClass]` and derive from `Resource`.
 
-## 5. Archivos que NO debes editar a mano
+## 5. Files you must NOT edit by hand
 
-`.godot/` (caché), `*.import`, `*.uid` (Godot 4.4+ los gestiona), `export_presets.cfg` salvo que la tarea sea de exportación. Si un recurso nuevo (imagen, sonido) necesita importarse, ejecuta `"$GODOT_BIN" --headless --path <proyecto> --import` (o abre el editor una vez).
+`.godot/` (cache), `*.import` (except import settings you change on purpose), `*.uid` (Godot 4.4+ manages them), `export_presets.cfg` unless the task is about exporting. After adding or changing an asset (image, sound, model, font), run **`gft-import`**: it imports headless and reports files that failed. Do this before `gft-run` or scene tests that use the asset.

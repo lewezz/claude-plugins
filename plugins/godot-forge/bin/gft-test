@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# gf-test — ejecuta los tests del proyecto y resume el resultado.
-# Uso: gf-test [filtro]
-#   Detecta el framework (GF_TEST_FRAMEWORK en config: auto | gdunit4 | godottest | custom).
-#   gdunit4   → dotnet test (gdUnit4Net; necesita GODOT_BIN, que se exporta automáticamente)
+# gft-test — run the project's tests and summarize the result.
+# Usage: gft-test [filter]
+#   Detects the framework (GF_TEST_FRAMEWORK in config: auto | gdunit4 | godottest | custom).
+#   gdunit4   → dotnet test (gdUnit4Net; needs GODOT_BIN, exported automatically)
 #   godottest → Chickensoft GoDotTest: godot --headless --run-tests --quit-on-finish
-#   custom    → ejecuta GF_TEST_CMD
+#   custom    → runs GF_TEST_CMD
 GF_HOME="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$GF_HOME/scripts/lib.sh"
 gf_load
@@ -25,6 +25,9 @@ case "$FW" in
   gdunit4)
     gf_require_godot
     export GODOT_BIN
+    # Godot runs the game on the newest installed .NET runtime; the testhost does not, and fails when
+    # only a runtime newer than TargetFramework is installed. Match Godot unless set otherwise.
+    export DOTNET_ROLL_FORWARD="${DOTNET_ROLL_FORWARD:-LatestMajor}"
     TARGET="${GF_TEST_PROJECT:-$GODOT_CSPROJ}"
     ARGS=(test "$TARGET" --nologo)
     [[ -n "${GF_TEST_SETTINGS:-}" ]] && ARGS+=(--settings "$GF_TEST_SETTINGS")
@@ -33,7 +36,7 @@ case "$FW" in
     ;;
   godottest)
     gf_require_godot
-    "$GF_HOME/bin/gf-build" || exit 1
+    "$GF_HOME/bin/gft-build" || exit 1
     ARGS=(--path "$GODOT_PROJECT_DIR" --headless --run-tests --quit-on-finish)
     [[ -n "$FILTER" ]] && ARGS=(--path "$GODOT_PROJECT_DIR" --headless "--run-tests=$FILTER" --quit-on-finish)
     gf_timeout "${GF_TEST_TIMEOUT:-600}" "$GODOT_BIN" "${ARGS[@]}" >"$LOG" 2>&1; CODE=$?
@@ -42,17 +45,18 @@ case "$FW" in
     gf_timeout "${GF_TEST_TIMEOUT:-600}" bash -c "$GF_TEST_CMD $FILTER" >"$LOG" 2>&1; CODE=$?
     ;;
   none)
-    echo "NO HAY TESTS CONFIGURADOS. Carga la skill godot-testing para montar GdUnit4 (recomendado)."
+    echo "NO TESTS CONFIGURED. Load the godot-testing skill to set up GdUnit4 (recommended)."
     exit 3 ;;
-  *) gf_die "GF_TEST_FRAMEWORK desconocido: $FW" ;;
+  *) gf_die "Unknown GF_TEST_FRAMEWORK: $FW" ;;
 esac
 
-rel() { sed "s|$GF_REPO/||g"; }
 if [[ $CODE -eq 0 ]]; then
   echo "TESTS OK ($FW)"
   grep -E 'Passed!|Total tests|Passed:|passed' "$LOG" | tail -n 3
   exit 0
 fi
 echo "TESTS FAILED ($FW, exit=$CODE) — log: ${LOG#$GF_REPO/}"
-grep -nE 'Failed |FAILED|Error Message|Expected|but was|Assert|Exception|error CS' "$LOG" | head -n 50 | rel
+SUMMARY="$(grep -nE 'Failed |FAILED|Error Message|Expecting|Expected|but (was|is)|Assert|Exception|error [A-Z]+[0-9]+|You must install|Test Run Aborted|  at [A-Za-z_.]+\(.* in ' "$LOG" \
+          | grep -vE '   at (Godot\.|GdUnit4\.|System\.)|NU1608' | head -n 50)"
+if [[ -n "$SUMMARY" ]]; then printf '%s\n' "$SUMMARY" | gf_rel; else tail -n 25 "$LOG" | gf_rel; fi
 exit 1

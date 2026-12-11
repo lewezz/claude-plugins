@@ -1,18 +1,18 @@
 ---
 name: godot-patterns
-description: Patrones de arquitectura para juegos Godot 4 en C# — organización de carpetas, autoloads, event bus, máquinas de estado, componentes, datos en Resources, guardado, pooling — y cuándo usar cada uno. Úsala al diseñar la estructura de una feature, escribir un ADR o revisar decisiones de arquitectura.
+description: Architecture patterns for Godot 4 C# games — folder layout, autoloads, event bus, state machines, components, data in Resources, saving, pooling — and when to use each. Use it when designing a feature's structure, writing an ADR or reviewing architecture decisions.
 ---
 
-# Patrones para Godot 4 + C#
+# Patterns for Godot 4 + C#
 
-Principio: **lo más simple que aguante la feature**. No metas un patrón hasta que haya dos usos reales. Toda decisión no trivial se registra en `docs/adr/NNNN-titulo.md`.
+Principle: **the simplest thing that holds the feature**. Do not add a pattern until there are two real uses. Every non-trivial decision goes in `docs/adr/NNNN-title.md`.
 
-## Estructura de carpetas (por feature, no por tipo)
+## Folder layout (by feature, not by type)
 ```
-<proyecto>/
+<project>/
   autoload/          GameState.cs, Events.cs, SaveSystem.cs
-  common/            componentes reutilizables (HealthComponent, Hitbox...), utilidades
-  data/              clases Resource ([GlobalClass]) y sus .tres
+  common/            reusable components (HealthComponent, Hitbox...), utilities
+  data/              Resource classes ([GlobalClass]) and their .tres
   features/
     player/          Player.tscn, Player.cs, PlayerStates/...
     enemies/slime/   Slime.tscn, Slime.cs
@@ -20,12 +20,12 @@ Principio: **lo más simple que aguante la feature**. No metas un patrón hasta 
   levels/            Level1.tscn ...
   tests/
 ```
-Si el proyecto ya tiene otra estructura, **respétala** y no la reorganices sin ADR.
+If the project already has another layout, **respect it** and do not reorganize without an ADR.
 
-## Comunicación
-- **Hacia abajo** (padre → hijo): llamada a método directa.
-- **Hacia arriba** (hijo → padre): señal.
-- **Entre sistemas lejanos**: event bus autoload.
+## Communication
+- **Down** (parent → child): direct method call.
+- **Up** (child → parent): signal.
+- **Between distant systems**: event bus autoload.
 ```csharp
 public partial class Events : Node   // autoload "Events"
 {
@@ -34,38 +34,38 @@ public partial class Events : Node   // autoload "Events"
     [Signal] public delegate void PlayerHealthChangedEventHandler(int current, int max);
     public override void _EnterTree() => Bus = this;
 }
-// Emisor:   Events.Bus.EmitSignal(Events.SignalName.EnemyDied, GlobalPosition, 10);
-// Oyente:   Events.Bus.EnemyDied += OnEnemyDied;  (y -= en _ExitTree)
+// Emitter:  Events.Bus.EmitSignal(Events.SignalName.EnemyDied, GlobalPosition, 10);
+// Listener: Events.Bus.EnemyDied += OnEnemyDied;  (and -= in _ExitTree)
 ```
-No conviertas todo en eventos globales: si dos nodos son padre e hijo, usa señal directa.
+Do not turn everything into global events: parent and child use a direct signal.
 
-## Estado global
-Un autoload `GameState` con datos de sesión (puntuación, nivel actual, flags). Nada de lógica de gameplay dentro. Persistencia en `SaveSystem` (JSON a `user://save.json` con `FileAccess`, DTOs con versión).
+## Global state
+One `GameState` autoload with session data (score, current level, flags). No gameplay logic inside. Persistence in `SaveSystem` (JSON to `user://save.json` with `FileAccess`, versioned DTOs).
 
-## Máquinas de estado
-- Pocos estados y sencillos → `enum` + `switch` en `_PhysicsProcess`.
-- Muchos estados con lógica propia → clase base `State` (C# plano o nodo hijo) con `Enter/Exit/PhysicsUpdate/HandleInput` y un `StateMachine` que los cambia. Las transiciones se documentan en la spec como tabla.
-- (Opcional) Chickensoft LogicBlocks si el equipo ya lo usa.
+## State machines
+- Few, simple states → `enum` + `switch` in `_PhysicsProcess`.
+- Many states with their own logic → base `State` class (plain C# or child node) with `Enter/Exit/PhysicsUpdate/HandleInput` and a `StateMachine` that switches them. Document transitions in the spec as a table.
+- (Optional) Chickensoft LogicBlocks if the team already uses it.
 
-## Componentes
-Comportamientos reutilizables como nodos hijo con `[Export]` y señales: `HealthComponent` (señales `Died`, `Damaged`), `HitboxComponent`/`HurtboxComponent` (`Area2D`), `VelocityComponent`. La entidad los orquesta; los componentes no se conocen entre sí.
+## Components
+Reusable behaviors as child nodes with `[Export]` and signals: `HealthComponent` (signals `Died`, `Damaged`), `HitboxComponent`/`HurtboxComponent` (`Area2D`), `VelocityComponent`. The entity orchestrates them; components do not know each other.
 
-## Datos de diseño
-Stats, curvas, oleadas, loot: `Resource` con `[GlobalClass]` + `.tres` en `data/`. El código nunca tiene números mágicos de balance. El Game Designer edita los `.tres`.
+## Design data
+Stats, curves, waves, loot: `Resource` with `[GlobalClass]` + `.tres` in `data/`. Code never holds magic balance numbers. The game designer edits the `.tres`.
 
-## Escenas y carga
-- Cambiar de nivel: `GetTree().ChangeSceneToFile` o un `SceneManager` autoload con pantalla de carga si los niveles son grandes.
-- Spawns frecuentes: pool (`Queue<T>` de instancias desactivadas con `ProcessMode = Disabled` y `Visible = false`).
+## Scenes and loading
+- Changing level: `GetTree().ChangeSceneToFile` or a `SceneManager` autoload with a loading screen for large levels.
+- Frequent spawns: pool (`Queue<T>` of inactive instances with `ProcessMode = Disabled` and `Visible = false`).
 
-## Lógica testeable
-Separa reglas en clases C# planas (`DamageCalculator`, `Inventory`, `WaveSchedule`) que los nodos usan. Los nodos quedan como "pegamento" fino entre motor y reglas.
+## Testable logic
+Split rules into plain C# classes (`DamageCalculator`, `Inventory`, `WaveSchedule`) used by nodes. Nodes stay as thin glue between engine and rules.
 
-## Plantilla de ADR
+## ADR template
 ```markdown
-# NNNN — Título
-Fecha: AAAA-MM-DD · Estado: propuesta | aceptada | sustituida por NNNN
-## Contexto
-## Decisión
-## Alternativas descartadas
-## Consecuencias
+# NNNN — Title
+Date: YYYY-MM-DD · Status: proposed | accepted | superseded by NNNN
+## Context
+## Decision
+## Rejected alternatives
+## Consequences
 ```

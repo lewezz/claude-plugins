@@ -1,102 +1,110 @@
-# Godot Forge
+# godot-forge
 
-Plugin de **Claude Code** con un equipo de agentes, skills, herramientas de verificación y hooks para desarrollar juegos en **Godot 4 con C#**. Se instala una sola vez y funciona en cualquier proyecto: detecta el proyecto Godot en el que estés y se adapta.
+**Claude Code** plugin with an agent team, skills, verification tools and hooks for building games in **Godot 4 with C#**. Install once; it works in any project by detecting the Godot project you are in.
 
-## Qué incluye
+## What it includes
 
-| Tipo | Elementos |
+| Type | Items |
 |---|---|
-| **Agentes** | `game-designer`, `godot-architect`, `gameplay-dev`, `godot-qa`, `godot-reviewer` |
-| **Flujos** (slash commands) | `/godot-forge:init`, `/godot-forge:feature`, `/godot-forge:bug`, `/godot-forge:playtest` |
-| **Skills de conocimiento** | `godot-csharp`, `godot-scenes`, `godot-verify`, `godot-testing`, `godot-patterns`, `game-design` |
-| **Herramientas** (en el PATH) | `gf-init`, `gf-check`, `gf-build`, `gf-run`, `gf-test` |
-| **Hooks** | Al iniciar la sesión: detecta el proyecto Godot. Tras editar `.cs`/`.tscn`/`.tres`: linter y compilación, y Claude ve los errores al momento |
-| **Puente en el juego** | Autoload `GodotForgeBridge` (GDScript, inactivo por defecto) que permite simular input, hacer capturas y volcar el árbol de escena |
+| **Core agents** | `game-designer`, `godot-architect`, `gameplay-dev`, `godot-qa`, `godot-reviewer` |
+| **Specialist agents** | `gamefeel-expert`, `qol-designer`, `ui-designer`, `narrative-designer`, `2d-artist`, `3d-artist`, `audio-designer`, `level-designer`, `technical-artist`, `release-engineer` |
+| **Workflows** | `/godot-forge:init` (manual only), `/godot-forge:feature`, `/godot-forge:bug`, `/godot-forge:playtest`, `/godot-forge:polish`, `/godot-forge:qol-audit` |
+| **Knowledge skills** | `godot-csharp`, `godot-scenes`, `godot-verify`, `godot-testing`, `godot-patterns`, `game-design`, `game-feel`, `qol-ux`, `godot-ui`, `narrative`, `godot-2d-art`, `godot-3d-art`, `godot-shaders-vfx`, `godot-audio`, `level-design`, `godot-performance`, `godot-export` |
+| **Tools** (on PATH) | `gft-init`, `gft-check`, `gft-build`, `gft-run`, `gft-test`, `gft-import` |
+| **Hooks** | Session start: detects the Godot project. After editing `.cs`/`.tscn`/`.tres`: linter and build, so Claude sees errors immediately |
+| **In-game bridge** | `GodotForgeBridge` autoload (GDScript, inactive by default) to simulate input, take screenshots and dump the scene tree |
 
-## Requisitos
+Claude launches `feature`, `bug`, `playtest`, `polish` and `qol-audit` on its own when a request fits; you can also invoke them by name. `init` changes project files, so it only runs when you invoke it.
 
-- Claude Code con soporte de plugins
-- Godot 4 **edición .NET** y .NET SDK
-- Bash (en Windows, Git Bash, que ya es requisito de Claude Code)
-- Opcional: `jq`; `xvfb-run` en Linux sin pantalla para hacer capturas
+## Requirements
 
-## Instalación
+- Claude Code with plugin support
+- Godot 4 **.NET edition** and the .NET SDK
+- Bash (on Windows, Git Bash, already required by Claude Code)
+- Optional: `jq`; `xvfb-run` on Linux without a display for screenshots
 
-Desde el repositorio de GitHub `claude-plugins`:
+## Install
+
+From the `claude-plugins` GitHub repo:
 ```
 /plugin marketplace add TU_USUARIO/claude-plugins
 /plugin install godot-forge@forge-plugins
 ```
-O desde una carpeta local:
+Or from a local folder:
 ```
-/plugin marketplace add /ruta/a/claude-plugins
+/plugin marketplace add /path/to/claude-plugins
 /plugin install godot-forge@forge-plugins
 ```
-Para probarlo sin instalar: `claude --plugin-dir /ruta/a/claude-plugins/plugins/godot-forge`.
+Try without installing: `claude --plugin-dir /path/to/claude-plugins/plugins/godot-forge`.
 
-Comprobación: `claude plugin validate /ruta/a/claude-plugins/plugins/godot-forge`.
+Check: `claude plugin validate /path/to/claude-plugins/plugins/godot-forge`.
 
-## Uso en un proyecto
+## Using it in a project
 
 ```
-cd mi-juego
+cd my-game
 claude
 > /godot-forge:init
-> /godot-forge:feature El jugador puede hacer doble salto
-> /godot-forge:bug El enemigo atraviesa las paredes al girar
-> /godot-forge:playtest res://levels/Level1.tscn comprobar que se puede llegar a la meta
+> /godot-forge:feature The player can double jump
+> /godot-forge:bug The enemy walks through walls when turning
+> /godot-forge:playtest res://levels/Level1.tscn check the goal is reachable
+> /godot-forge:polish player jump feels floaty
+> /godot-forge:qol-audit
 ```
 
-`/godot-forge:init` crea:
-- `.godot-forge/config.env`: rutas, ejecutable de Godot, framework de tests y autocompilación. Se puede versionar; `GODOT_BIN` mejor como variable de entorno.
-- `addons/godot_forge/godot_forge_bridge.gd` y su autoload en `project.godot`. Solo se activa con argumentos `--gf-*` y se elimina solo en builds de release.
+`/godot-forge:init` creates:
+- `.godot-forge/config.env`: paths, Godot executable, test framework and autobuild. Can be committed; `GODOT_BIN` is better as an environment variable.
+- `addons/godot_forge/godot_forge_bridge.gd` and its autoload in `project.godot`. Only active with `--gf-*` arguments; frees itself in release builds.
 - `docs/gdd.md`, `docs/backlog.md`, `docs/specs/`, `docs/adr/`, `docs/playtests/`.
-- Una sección `## Proyecto Godot` en el `CLAUDE.md` del repo.
+- A `## Godot project` section in the repo's `CLAUDE.md`.
 
-### Flujo de una feature
+### Feature flow
 ```
-game-designer → spec con criterios comprobables  (pausa para tu aprobación salvo --auto)
-godot-architect → diseño técnico/ADR             (solo si hace falta)
-gameplay-dev → implementa + gf-check/gf-build/gf-run
-godot-qa → tests + verificación con evidencia     (≤3 vueltas con dev si falla)
-godot-reviewer → revisión del diff                (bloqueantes vuelven a dev)
-cierre → backlog actualizado + qué debes probar tú jugando
+game-designer   → spec with checkable criteria + specialists needed  (pauses for approval unless --auto)
+godot-architect → technical design / ADR                             (only if needed)
+specialists     → feel, QoL, UI, narrative, art, audio, level, VFX, release (as the spec requires)
+gameplay-dev    → implements + gft-check/gft-build/gft-run
+godot-qa        → tests + verification with evidence                 (≤3 rounds with dev on failure)
+godot-reviewer  → diff review                                        (blocking items go back to dev)
+close           → backlog updated + what you should test by playing
 ```
 
-### Herramientas a mano
+### Tools
 ```bash
-gf-check                       # linter Godot 4 C# + validación de .tscn
-gf-build                       # dotnet build con errores condensados
-gf-run res://Level.tscn -f 300 -i "wait:30,move_right:90,jump:5" -w "Player:velocity" -s
-gf-test                        # GdUnit4 / GoDotTest / comando propio
-gf-init --check                # diagnóstico del entorno
+gft-check                       # Godot 4 C# linter + .tscn validation
+gft-build                       # dotnet build with condensed errors
+gft-import                      # headless asset import, lists failed files
+gft-run res://Level.tscn -f 300 -i "wait:30,move_right:90,jump:5" -w "Player:velocity" -s
+gft-test                        # GdUnit4 / GoDotTest / custom command
+gft-init --check                # environment diagnostics
 ```
-Los resultados de `gf-run` se guardan en `.godot-forge/out/run-<fecha>/`, con `log.txt`, `report.json` y las capturas.
+`gft-run` runs with `--fixed-fps`, so 1 frame = 1 physics tick and runs are reproducible. Results go to `.godot-forge/out/run-<date>/` with `log.txt`, `report.json` and screenshots.
 
-## Configuración (`.godot-forge/config.env`)
+## Configuration (`.godot-forge/config.env`)
 
-| Variable | Por defecto | |
+| Variable | Default | |
 |---|---|---|
-| `GODOT_PROJECT_DIR` | autodetectado | carpeta con `project.godot` |
-| `GODOT_CSPROJ` | autodetectado | |
-| `GODOT_BIN` | busca `godot-mono`, `godot`… en el PATH | En Windows, el `*_console.exe` |
-| `GF_TEST_FRAMEWORK` | `auto` | `gdunit4`, `godottest` o `custom` (con `GF_TEST_CMD`) |
-| `GF_AUTOBUILD` | `1` | `0` desactiva la compilación tras cada edición (el linter sigue activo) |
+| `GODOT_PROJECT_DIR` | auto-detected | folder with `project.godot` |
+| `GODOT_CSPROJ` | auto-detected | |
+| `GODOT_BIN` | searches `godot-mono`, `godot`… on PATH and `/Applications` | On Windows, the `*_console.exe` |
+| `GF_TEST_FRAMEWORK` | `auto` | `gdunit4`, `godottest` or `custom` (with `GF_TEST_CMD`) |
+| `GF_AUTOBUILD` | `1` | `0` disables the build after each edit (linter stays on) |
+| `GF_FIXED_FPS` | project physics ticks (60) | frame rate `gft-run` passes to `--fixed-fps` |
 
-## Personalizar por proyecto
+## Per-project customization
 
-El plugin trae lo genérico. Lo específico de cada juego va en el propio repo:
-- `CLAUDE.md`: convenciones y datos del proyecto (lo crea `init`).
-- `docs/`: diseño y decisiones.
-- `.claude/skills/<nombre>/SKILL.md`: skills propias del juego, por ejemplo "cómo añadir un enemigo a este juego".
+The plugin carries the generic parts. Game-specific knowledge lives in the game repo:
+- `CLAUDE.md`: project conventions and facts (created by `init`).
+- `docs/`: design and decisions.
+- `.claude/skills/<name>/SKILL.md`: the game's own skills, e.g. "how to add an enemy to this game".
 
-## Mejora continua
+## Continuous improvement
 
-Cuando un agente cometa el mismo error dos veces, conviértelo en una regla: en `godot-csharp` si es de Godot en general, en `gf-check` (array `CS_RULES`) si se puede detectar con un patrón, o en el `CLAUDE.md` del proyecto si es propio del juego.
+When an agent makes the same mistake twice, turn it into a rule: in `godot-csharp` if it is general Godot, in `gft-check` (`CS_RULES` array) if a pattern can detect it, or in the project's `CLAUDE.md` if it is game-specific.
 
-## Limitaciones conocidas
+## Known limitations
 
-- `gf-check` usa heurísticas con regex y puede dar falsos positivos. El veredicto final es de `gf-build`.
-- No hay capturas en modo `--headless`: `-s` abre una ventana, o usa xvfb en Linux.
-- La API de escenas de GdUnit4Net cambia entre versiones mayores, así que hay que revisar la versión instalada.
-- Claude.ai y Cowork no instalan plugins con `bin/`. Este plugin es para Claude Code.
+- `gft-check` uses regex heuristics and may give false positives. `gft-build` has the final word.
+- No screenshots in `--headless`: `-s` opens a window, or use xvfb on Linux.
+- The GdUnit4Net scene API changes between major versions; check the installed version.
+- Claude.ai and Cowork do not install plugins with `bin/`. This plugin is for Claude Code.

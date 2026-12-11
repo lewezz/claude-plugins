@@ -1,12 +1,12 @@
 {
   "name": "forge-plugins",
-  "description": "Plugins propios para Claude Code",
+  "description": "Personal Claude Code plugins",
   "owner": { "name": "TU_USUARIO" },
   "plugins": [
     {
       "name": "godot-forge",
       "source": "./plugins/godot-forge",
-      "description": "Agentes, skills y herramientas para desarrollar juegos en Godot 4 con C#"
+      "description": "Agents, skills and tools for building Godot 4 C# games"
     }
   ]
 }

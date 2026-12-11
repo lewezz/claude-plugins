@@ -1,8 +1,8 @@
 # Backlog
 
-Estados: `idea` · `spec` · `en curso` · `verificando` · `hecho` · `bloqueado`
-Prioridad: P0 (imprescindible para el siguiente hito) · P1 · P2
+Status: `idea` · `spec` · `in progress` · `verifying` · `done` · `blocked`
+Priority: P0 (required for the next milestone) · P1 · P2
 
-| ID | Tipo | Título | Prioridad | Estado | Spec | Notas |
+| ID | Type | Title | Priority | Status | Spec | Notes |
 |---|---|---|---|---|---|---|
-| 001 | feature | Movimiento básico del jugador | P0 | idea | — | |
+| 001 | feature | Basic player movement | P0 | idea | — | |

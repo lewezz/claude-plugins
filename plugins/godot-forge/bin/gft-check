@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# gft-check — fast linter (no build) for typical LLM mistakes in Godot 4 + C#.
+# Usage: gft-check [file.cs|file.tscn ...]   (no args: whole project)
+# Output: path:line: ERROR|WARN [code] message. Exit 1 if any ERROR.
+GF_HOME="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$GF_HOME/scripts/lib.sh"
+gf_load
+
+FILES=("$@")
+if [[ ${#FILES[@]} -eq 0 ]]; then
+  gf_require_project
+  # No mapfile: bash 3.2 (macOS) lacks it
+  while IFS= read -r f; do FILES+=("$f"); done < <(find "$GODOT_PROJECT_DIR" \( -name '*.cs' -o -name '*.tscn' \) \
+      -not -path '*/.godot/*' -not -path '*/addons/*' -not -path '*/bin/*' -not -path '*/obj/*' 2>/dev/null)
+fi
+
+ERR=0; WARN=0
+out() { # file line level code msg
+  local f; f="$(gf_relpath "$1")"
+  echo "$f:$2: $3 [$4] $5"
+  [[ "$3" == ERROR ]] && ERR=$((ERR+1)) || WARN=$((WARN+1))
+}
+
+# pattern@@code@@level@@message  (grep ERE patterns)
+CS_RULES=(
+  '\bKinematicBody(2D)?\b@@GD3-API@@ERROR@@KinematicBody is Godot 3: use CharacterBody2D/CharacterBody3D'
+  '\bSpatial\b@@GD3-API@@ERROR@@Spatial is Godot 3: use Node3D'
+  '\.Instance(<[^>]*>)?\(\)@@GD3-API@@ERROR@@PackedScene.Instance() is Godot 3: use Instantiate<T>()'
+  '\bChangeScene\(@@GD3-API@@ERROR@@ChangeScene is Godot 3: use ChangeSceneToFile / ChangeSceneToPacked'
+  '\bGodot\.Object\b|: *Object\b@@GD3-API@@ERROR@@Godot.Object is GodotObject in Godot 4'
+  ': *Reference\b@@GD3-API@@ERROR@@Reference is RefCounted in Godot 4'
+  'Engine\.EditorHint@@GD3-API@@ERROR@@Use Engine.IsEditorHint()'
+  '\.Translation\b@@GD3-API@@WARN@@On Node3D use Position (Translation is Godot 3)'
+  'override +void +_(Physics)?Process\( *float@@GD3-API@@ERROR@@In Godot 4 delta is double: _Process(double delta)'
+  'MoveAndSlide\( *[^) ]@@GD3-API@@ERROR@@MoveAndSlide() takes no arguments in Godot 4: set Velocity first'
+  'Connect\( *"[A-Za-z_]+" *, *this@@GD3-API@@ERROR@@Godot 3 style connection: use the C# event (x.Pressed += OnPressed) or Connect(SignalName.X, Callable.From(...))'
+  '\b(Position|GlobalPosition|Velocity|Scale|Size|Offset)\.[xyz]\b@@GD3-API@@ERROR@@Vector components are uppercase X/Y/Z'
+  'EmitSignal\( *"@@SIGNAL-STR@@WARN@@Use EmitSignal(SignalName.X, ...) instead of a string'
+  '\bTileMap\b[^L]@@DEPRECATED@@WARN@@TileMap is deprecated: use TileMapLayer nodes'
+  'GetNode(<[^>]*>)?\( *"/root/@@AUTOLOAD-PATH@@WARN@@Absolute /root path: consider exposing the autoload as a static singleton'
+)
+
+check_cs() {
+  local f="$1" base rule pat rest code lvl msg
+  base="$(basename "$f" .cs)"
+  for rule in "${CS_RULES[@]}"; do
+    pat="${rule%%@@*}"; rest="${rule#*@@}"
+    code="${rest%%@@*}"; rest="${rest#*@@}"
+    lvl="${rest%%@@*}"; msg="${rest#*@@}"
+    while IFS=: read -r ln _; do
+      [[ -n "$ln" ]] && out "$f" "$ln" "$lvl" "$code" "$msg"
+    done < <(grep -nE -- "$pat" "$f" | grep -vE '^[0-9]+:\s*//' )
+  done
+
+  grep -q 'using Godot' "$f" || return 0
+
+  # Classes with a base type but no 'partial'
+  while IFS=: read -r ln line; do
+    [[ "$line" =~ partial ]] && continue
+    [[ "$line" =~ :[[:space:]]*(I[A-Z][A-Za-z0-9]*|Exception|EventArgs|Attribute|System\.)  ]] && continue
+    out "$f" "$ln" ERROR NO-PARTIAL "Classes deriving from Godot types must be 'partial' (source generators need it)"
+  done < <(grep -nE '^\s*(public|internal)?\s*(abstract |sealed )?class\s+[A-Za-z0-9_]+\s*:' "$f")
+
+  # Class name = file name (Godot requires it for scripts attached to nodes)
+  if grep -qE 'partial\s+class\s+[A-Za-z0-9_]+\s*:' "$f"; then
+    if ! grep -qE "partial\s+class\s+$base\b" "$f"; then
+      out "$f" 1 ERROR CLASS-NAME "No class named '$base': in Godot C# the script class must match the file name"
+    fi
+  fi
+
+  # [Signal] delegate must end in EventHandler
+  while IFS= read -r ln; do
+    local next=$((ln+1)) dl
+    dl="$(sed -n "${ln}p;${next}p" "$f" | tr '\n' ' ')"
+    if [[ "$dl" =~ delegate[[:space:]]+void[[:space:]]+([A-Za-z0-9_]+) ]]; then
+      [[ "${BASH_REMATCH[1]}" == *EventHandler ]] || \
+        out "$f" "$ln" ERROR SIGNAL-NAME "[Signal] delegate '${BASH_REMATCH[1]}' must end in 'EventHandler'"
+    fi
+  done < <(grep -nE '\[Signal\]' "$f" | cut -d: -f1)
+}
+
+check_tscn() {
+  local f="$1" ln line path id
+  head -n1 "$f" | grep -qE '^\[gd_(scene|resource)' || out "$f" 1 ERROR TSCN-HEADER "Missing [gd_scene ...] header"
+  # ext_resource: paths must exist
+  while IFS=: read -r ln line; do
+    path="$(sed -nE 's/.*path="res:\/\/([^"]+)".*/\1/p' <<<"$line")"
+    [[ -z "$path" ]] && continue
+    [[ -e "$GODOT_PROJECT_DIR/$path" ]] || out "$f" "$ln" ERROR TSCN-MISSING "ext_resource points to res://$path, which does not exist"
+  done < <(grep -nE '^\[ext_resource' "$f")
+  # Referenced IDs must be declared
+  local decl_ext decl_sub
+  decl_ext="$(sed -nE 's/^\[ext_resource.* id="([^"]+)".*/\1/p' "$f" | sort -u)"
+  decl_sub="$(sed -nE 's/^\[sub_resource.* id="([^"]+)".*/\1/p' "$f" | sort -u)"
+  while IFS=: read -r ln id; do
+    grep -qxF "$id" <<<"$decl_ext" || out "$f" "$ln" ERROR TSCN-ID "ExtResource(\"$id\") is not declared"
+  done < <(grep -noE 'ExtResource\("[^"]+"\)' "$f" | sed -E 's/ExtResource\("([^"]+)"\)/\1/')
+  while IFS=: read -r ln id; do
+    grep -qxF "$id" <<<"$decl_sub" || out "$f" "$ln" ERROR TSCN-ID "SubResource(\"$id\") is not declared"
+  done < <(grep -noE 'SubResource\("[^"]+"\)' "$f" | sed -E 's/SubResource\("([^"]+)"\)/\1/')
+  # Exactly one root node (no parent)
+  local roots
+  roots=$(grep -E '^\[node ' "$f" | grep -vc 'parent=' || true)
+  [[ "$(head -n1 "$f")" == \[gd_scene* && "$roots" -ne 1 ]] && out "$f" 1 ERROR TSCN-ROOT "There must be exactly one root node (found: $roots)"
+}
+
+for f in "${FILES[@]}"; do
+  [[ -f "$f" ]] || continue
+  case "$f" in
+    *.cs)   check_cs "$f" ;;
+    *.tscn) check_tscn "$f" ;;
+  esac
+done
+
+if [[ $ERR -eq 0 && $WARN -eq 0 ]]; then echo "CHECK OK (${#FILES[@]} files)"; fi
+[[ $ERR -eq 0 ]] || { echo "CHECK: $ERR errors, $WARN warnings"; exit 1; }
+[[ $WARN -gt 0 ]] && echo "CHECK: 0 errors, $WARN warnings"
+exit 0

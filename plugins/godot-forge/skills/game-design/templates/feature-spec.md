@@ -1,34 +1,38 @@
-# NNN — <Título de la feature>
+# NNN — <Feature title>
 
-Estado: borrador | lista | en curso | hecha · Prioridad: P0/P1/P2 · Pilar: <del GDD>
+Status: draft | ready | in progress | done · Priority: P0/P1/P2 · Pillar: <from the GDD>
 
-## Historia
-El jugador puede <...> para <...>.
+## Story
+The player can <...> in order to <...>.
 
-## Comportamiento
-Reglas, en lista. Incluye casos límite (¿qué pasa en el aire? ¿al morir? ¿en pausa?).
+## Behavior
+Rules, as a list. Include edge cases (in the air? on death? while paused?).
 
-## Diseño técnico (lo rellena el Arquitecto si hace falta)
-- Escenas nuevas/afectadas: `res://...`
-- Scripts/clases: 
-- Señales: 
-- Acciones de input: 
-- Recursos de datos: `data/....tres` (campos y valores iniciales abajo)
-- Capas de colisión:
+## Specialists
+Agents this feature needs beyond the core team (delete what does not apply):
+`gamefeel-expert` (feel) · `qol-designer` (comfort/options) · `ui-designer` (screens) · `narrative-designer` (text/dialogue) · `2d-artist` / `3d-artist` (art) · `audio-designer` (sound) · `level-designer` (levels) · `technical-artist` (shaders/VFX) · `release-engineer` (builds)
 
-## Datos ajustables (valores iniciales)
-| Recurso.Campo | Valor | Notas |
+## Technical design (filled by the architect if needed)
+- New/affected scenes: `res://...`
+- Scripts/classes:
+- Signals:
+- Input actions:
+- Data resources: `data/....tres` (fields and starting values below)
+- Collision layers:
+
+## Tunable data (starting values)
+| Resource.Field | Value | Notes |
 |---|---|---|
 
-## Criterios de aceptación
-Automatizables (cada uno con cómo se verifica: test unitario / test de escena / gf-run):
-- [ ] CA1 — <condición observable> · verificación: `gf-run res://... -i "..." -w "..."` → <esperado>
-- [ ] CA2 —
-Validación humana:
-- [ ] [humano] <sensación / estética>
+## Acceptance criteria
+Automatable (each with how it is verified: unit test / scene test / gft-run):
+- [ ] AC1 — <observable condition> · verify: `gft-run res://... -i "..." -w "..."` → <expected>
+- [ ] AC2 —
+Human validation:
+- [ ] [human] <feel / aesthetics>
 
-## Preguntas abiertas
-- 
+## Open questions
+-
 
-## Registro
-- AAAA-MM-DD: creada
+## Log
+- YYYY-MM-DD: created
