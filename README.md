@@ -9,7 +9,7 @@ Claude Code plugin catalog (marketplace name: `forge-plugins`).
 ## Install
 
 ```
-/plugin marketplace add TU_USUARIO/claude-plugins
+/plugin marketplace add lewezz/claude-plugins
 /plugin install godot-forge@forge-plugins
 ```
 

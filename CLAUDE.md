@@ -37,6 +37,5 @@ Bump `version` in `plugins/<name>/.claude-plugin/plugin.json`, add the entry to 
 - `feature`, `bug`, `playtest`, `polish`, `qol-audit` are model-invocable; `init` stays manual.
 
 ## Pending
-- [ ] Replace `TU_USUARIO` in `marketplace.json` and the READMEs.
 - [ ] Optional: square PNG icon at `plugins/godot-forge/.claude-plugin/icon.png` (the validator's only warning).
 - [ ] Real test still missing for: screenshots on Linux with xvfb, GoDotTest, `gft-import` fallback on Godot versions without `--import`. Done on macOS with Godot 4.7.2 .NET: bridge, `--fixed-fps`, `--quit-after`, timeouts, windowed screenshots, `gft-test` with GdUnit4Net, `gft-import`.

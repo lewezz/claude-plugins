@@ -1,7 +1,7 @@
 {
   "name": "forge-plugins",
   "description": "Personal Claude Code plugins",
-  "owner": { "name": "TU_USUARIO" },
+  "owner": { "name": "lewezz" },
   "plugins": [
     {
       "name": "godot-forge",

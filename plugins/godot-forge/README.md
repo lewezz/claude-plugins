@@ -27,7 +27,7 @@ Claude launches `feature`, `bug`, `playtest`, `polish` and `qol-audit` on its ow
 
 From the `claude-plugins` GitHub repo:
 ```
-/plugin marketplace add TU_USUARIO/claude-plugins
+/plugin marketplace add lewezz/claude-plugins
 /plugin install godot-forge@forge-plugins
 ```
 Or from a local folder:
