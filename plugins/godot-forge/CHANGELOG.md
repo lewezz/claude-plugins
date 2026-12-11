@@ -1,6 +1,6 @@
 # Changelog
 
-Formato: versión semántica. Sube `version` en `.claude-plugin/plugin.json` en cada release y crea la etiqueta `vX.Y.Z`.
+Formato: versión semántica. Sube `version` en `.claude-plugin/plugin.json` en cada release y crea la etiqueta `godot-forge-vX.Y.Z`.
 
 ## 0.1.0 — 2026-12-11
 - Primera versión: 5 agentes (game-designer, godot-architect, gameplay-dev, godot-qa, godot-reviewer).

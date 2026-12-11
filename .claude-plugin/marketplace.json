@@ -1,12 +1,12 @@
 {
-  "name": "godot-forge-marketplace",
-  "description": "Marketplace con el plugin Godot Forge",
-  "owner": { "name": "Godot Forge" },
+  "name": "claude-plugins",
+  "description": "Plugins propios para Claude Code",
+  "owner": { "name": "TU_USUARIO" },
   "plugins": [
     {
       "name": "godot-forge",
-      "source": "./",
-      "description": "Agentes y skills para desarrollar juegos en Godot 4 con C#"
+      "source": "./plugins/godot-forge",
+      "description": "Agentes, skills y herramientas para desarrollar juegos en Godot 4 con C#"
     }
   ]
 }
