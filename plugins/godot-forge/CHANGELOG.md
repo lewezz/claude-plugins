@@ -2,7 +2,7 @@
 
 Semantic versioning. Bump `version` in `.claude-plugin/plugin.json` on each release and tag `godot-forge-vX.Y.Z`.
 
-## Unreleased
+## 0.2.0 — 2026-12-19
 - **English everywhere**: skills, agents, templates, tool output, hook feedback, bridge messages, docs. Agents and workflows reply to the user in the user's language and write code/docs in English unless the project's CLAUDE.md says otherwise.
 - **Tools renamed** `gf-*` → `gft-*` (`gft-init`, `gft-check`, `gft-build`, `gft-run`, `gft-test`). Env vars (`GF_*`, `GODOT_*`), bridge args (`--gf-*`), `GodotForgeBridge` and `.godot-forge/` are unchanged.
 - **New tool `gft-import`**: headless asset (re)import; reports import errors and assets left with `valid=false` (Godot exits 0 even when imports fail). Falls back to `--editor --quit` on Godot versions without `--import`.
@@ -23,6 +23,6 @@ Semantic versioning. Bump `version` in `.claude-plugin/plugin.json` on each rele
 - First version: 5 agents (game-designer, godot-architect, gameplay-dev, godot-qa, godot-reviewer).
 - Workflows: init, feature, bug, playtest.
 - Skills: godot-csharp, godot-scenes, godot-verify, godot-testing, godot-patterns, game-design.
-- Tools with the old `gf-` prefix: init, check, build, run, test (renamed to `gft-*` in Unreleased).
+- Tools with the old `gf-` prefix: init, check, build, run, test (renamed to `gft-*` in 0.2.0).
 - Hooks: project detection at session start; lint + build after editing .cs/.tscn/.tres.
 - GodotForgeBridge test bridge (simulated input, screenshots, scene tree report).
