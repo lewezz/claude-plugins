@@ -24,7 +24,7 @@ Before laying out anything, know the numbers: run speed, jump height and distanc
 1. Blockout with simple tiles or CSG/primitives at real scale (no art).
 2. Verify the critical path (section 6). Fix layout until it passes.
 3. Human playtest for flow and difficulty (`[human]` items).
-4. Only then hand to `2d-artist` / `3d-artist` for art pass; collisions must not change.
+4. Only then do the art pass (`art-direction`, `godot-2d-art` / `godot-3d-art`); collisions must not change.
 
 ## 5. Authoring
 **2D — TileMapLayer** (one node per layer: `Ground`, `Decor`, `Foreground`, `Hazards`):

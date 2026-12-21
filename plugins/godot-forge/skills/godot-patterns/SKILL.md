@@ -1,11 +1,11 @@
 ---
 name: godot-patterns
-description: Architecture patterns for Godot 4 C# games — folder layout, autoloads, event bus, state machines, components, data in Resources, saving, pooling — and when to use each. Use it when designing a feature's structure, writing an ADR or reviewing architecture decisions.
+description: Architecture patterns for Godot 4 C# games — folder layout, autoloads, event bus, state machines, components, data in Resources, saving, pooling — and when to use each. Use it when designing a game's or feature's structure or reviewing architecture decisions.
 ---
 
 # Patterns for Godot 4 + C#
 
-Principle: **the simplest thing that holds the feature**. Do not add a pattern until there are two real uses. Every non-trivial decision goes in `docs/adr/NNNN-title.md`.
+Principle: **the simplest thing that holds the feature**. Do not add a pattern until there are two real uses. Record a non-trivial decision as one line under "Decisions" in `docs/design.md` (what and why).
 
 ## Folder layout (by feature, not by type)
 ```
@@ -20,7 +20,7 @@ Principle: **the simplest thing that holds the feature**. Do not add a pattern u
   levels/            Level1.tscn ...
   tests/
 ```
-If the project already has another layout, **respect it** and do not reorganize without an ADR.
+If the project already has another layout, **respect it** and do not reorganize without a recorded decision.
 
 ## Communication
 - **Down** (parent → child): direct method call.
@@ -51,7 +51,7 @@ One `GameState` autoload with session data (score, current level, flags). No gam
 Reusable behaviors as child nodes with `[Export]` and signals: `HealthComponent` (signals `Died`, `Damaged`), `HitboxComponent`/`HurtboxComponent` (`Area2D`), `VelocityComponent`. The entity orchestrates them; components do not know each other.
 
 ## Design data
-Stats, curves, waves, loot: `Resource` with `[GlobalClass]` + `.tres` in `data/`. Code never holds magic balance numbers. The game designer edits the `.tres`.
+Stats, curves, waves, loot: `Resource` with `[GlobalClass]` + `.tres` in `data/`. Code never holds magic balance numbers; tuning happens in the `.tres`. Group related values (one `PlayerTuning`, one `WaveTable`) rather than one file per number.
 
 ## Scenes and loading
 - Changing level: `GetTree().ChangeSceneToFile` or a `SceneManager` autoload with a loading screen for large levels.
@@ -59,13 +59,3 @@ Stats, curves, waves, loot: `Resource` with `[GlobalClass]` + `.tres` in `data/`
 
 ## Testable logic
 Split rules into plain C# classes (`DamageCalculator`, `Inventory`, `WaveSchedule`) used by nodes. Nodes stay as thin glue between engine and rules.
-
-## ADR template
-```markdown
-# NNNN — Title
-Date: YYYY-MM-DD · Status: proposed | accepted | superseded by NNNN
-## Context
-## Decision
-## Rejected alternatives
-## Consequences
-```

@@ -1,8 +1,8 @@
 {
   "name": "godot-forge",
   "displayName": "godot-forge",
-  "version": "0.2.0",
-  "description": "Agent team, skills, tools and hooks for building Godot 4 C# games in any project",
+  "version": "0.3.0",
+  "description": "Workflows, craft skills, a quality bar, playtest critics and verification tools for building Godot 4 C# games",
   "author": { "name": "forge-plugins" },
   "license": "MIT",
   "keywords": ["godot", "csharp", "dotnet", "gamedev", "agents"]

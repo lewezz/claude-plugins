@@ -5,7 +5,7 @@
 # Does:
 #  1. Creates .godot-forge/config.env with what was detected (edit it if something is wrong)
 #  2. Copies the agent bridge to addons/godot_forge/ and registers it as an autoload
-#  3. Creates docs/ (gdd.md, backlog.md, specs/, adr/, playtests/) if missing
+#  3. Creates .runsettings (GODOT_BIN for GdUnit4) if missing, so plain `dotnet test` works too
 #  4. Adds .godot-forge/out/ to .gitignore
 GF_HOME="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$GF_HOME/scripts/lib.sh"
@@ -79,11 +79,30 @@ if ! grep -q 'godot_forge_bridge' "$PG"; then
   echo "Registered autoload GodotForgeBridge in project.godot (inactive unless --gf-* args are passed; removed in release builds)"
 fi
 
-# 3. docs
-T="$GF_HOME/skills/game-design/templates"
-mkdir -p "$GF_REPO/docs/specs" "$GF_REPO/docs/adr" "$GF_REPO/docs/playtests"
-[[ -f "$GF_REPO/docs/gdd.md" ]]     || { cp "$T/gdd.md" "$GF_REPO/docs/gdd.md"; echo "Created: docs/gdd.md"; }
-[[ -f "$GF_REPO/docs/backlog.md" ]] || { cp "$T/backlog.md" "$GF_REPO/docs/backlog.md"; echo "Created: docs/backlog.md"; }
+# 3. test settings (GdUnit4 reads GODOT_BIN from here; gft-test passes it automatically)
+RS="$GODOT_PROJECT_DIR/.runsettings"
+if [[ ! -f "$RS" ]]; then
+  cat >"$RS" <<RSEOF
+<?xml version="1.0" encoding="utf-8"?>
+<RunSettings>
+  <RunConfiguration>
+    <MaxCpuCount>1</MaxCpuCount>
+    <TestSessionTimeout>600000</TestSessionTimeout>
+    <EnvironmentVariables>
+      <!-- Local Godot .NET binary (edit if it lives elsewhere, or export GODOT_BIN). -->
+      <GODOT_BIN>$GODOT_BIN</GODOT_BIN>
+      <DOTNET_ROLL_FORWARD>LatestMajor</DOTNET_ROLL_FORWARD>
+    </EnvironmentVariables>
+  </RunConfiguration>
+  <GdUnit4>
+    <Parameters>--headless</Parameters>
+    <DisplayName>FullyQualifiedName</DisplayName>
+    <CaptureStdOut>true</CaptureStdOut>
+  </GdUnit4>
+</RunSettings>
+RSEOF
+  echo "Created: .runsettings (dotnet test --settings .runsettings)"
+fi
 
 # 4. gitignore
 GI="$GF_REPO/.gitignore"

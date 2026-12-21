@@ -1,6 +1,6 @@
 ---
 name: feature
-description: Full agent-team workflow to add a feature to a Godot C# game — spec, technical design, specialists, implementation, QA and review. Use it when the user asks for a new mechanic, system, enemy, screen or other multi-file feature. Do NOT use it to tweak a value, rename something or make a one-line change: do those directly.
+description: Add a feature to a Godot C# game end to end — short plan, implementation by you with the right knowledge skills, verification with gft tools and screenshots, a playtest critique for player-facing work and one code review. Use it when the user asks for a new mechanic, system, enemy, screen or other multi-file feature. Do NOT use it to tweak a value or make a one-line change (do those directly); for a whole new game it hands over to the game workflow.
 argument-hint: "<feature description> [--auto]"
 ---
 
@@ -10,48 +10,39 @@ Request: $ARGUMENTS
 
 Reply to the user in the user's language; write code, comments and repo docs in English unless the project's CLAUDE.md says otherwise.
 
-You are the **orchestrator**. Do not implement yourself: delegate to this plugin's subagents and coordinate. Keep the user informed with a task list (one per phase).
+## 0. Route
+- If the request describes a whole game or vertical slice, or the project has no gameplay yet (no scenes beyond boilerplate), **invoke the `godot-forge:game` skill with the same request (keep `--auto`) and follow it instead of this workflow.**
+- If `.godot-forge/config.env` or the `GodotForgeBridge` autoload is missing, run `gft-init`.
 
-With `--auto`, do not stop for approval after the spec (do stop for blocking questions). Otherwise stop after step 1.
+**You implement the feature yourself**: one author with full context is faster and more coherent than a relay of agents. Subagents are only for fresh eyes (`playtest-critic`, `godot-reviewer`). Run them in the foreground and wait for the result; headless sessions kill background agents. With `--auto`, or when no human can answer, do not stop for approval: decide, note the decision and continue.
 
-## 0. Context
-- If `.godot-forge/config.env` does not exist, tell the user to run `/godot-forge:init` first and stop.
-- Read `docs/backlog.md` and check whether the feature already exists there or has a spec.
+## 1. Context and plan
+- Read `CLAUDE.md`, `docs/design.md` (if present) and the code the feature touches. Do not explore beyond that.
+- Write the done criteria (checkable, with how you will verify each). If the feature touches more than 3 systems, save them as `docs/specs/NNN-<slug>.md` (≤ 30 lines, template in the `game-design` skill); otherwise keep them in your task list. Without `--auto`, show the plan and ask before implementing.
 
-## 1. Spec → `game-designer`
-Ask it to create or update `docs/specs/NNN-<slug>.md` from the template, linked in the backlog, including the **Specialists** field. Returns: path, 5-line summary, open questions.
-- Blocking questions: ask the user and stop.
-- Without `--auto`: show the summary and acceptance criteria and ask for approval.
-
-## 2. Technical design → `godot-architect` (only if needed)
-Needed if the feature creates a new system, touches more than 2 scenes, adds autoloads, changes saved data or the spec lacks the technical section. The architect fills "Technical design" and, if the decision matters beyond this feature, writes an ADR. Skip for small changes.
-
-## 3. Specialists (only those the spec lists or clearly needs)
-Run them after the architect and before or alongside implementation, passing the spec path:
-| Need | Agent |
+## 2. Implement, loading the knowledge you need
+| The feature involves | Load |
 |---|---|
-| Feel: responsiveness, camera, juice | `gamefeel-expert` |
-| Comfort, options, accessibility | `qol-designer` |
-| Screens, HUD, menus, navigation | `ui-designer` |
-| Text, dialogue, quests | `narrative-designer` |
-| 2D / 3D art integration | `2d-artist` / `3d-artist` |
-| Sound | `audio-designer` |
-| Level layout | `level-designer` |
-| Shaders, VFX | `technical-artist` |
-| Builds, export, CI | `release-engineer` |
-Engine systems they need (e.g. a dialogue runner) go to `gameplay-dev` per the spec.
+| Any C# or scenes | `godot-csharp`, `godot-scenes`, `godot-patterns` |
+| Movement, combat, camera, juice | `game-feel` |
+| HUD, menus, focus navigation | `godot-ui`, `qol-ux` |
+| Visuals, placeholder art, mood | `art-direction`, `godot-2d-art` / `godot-3d-art`, `godot-shaders-vfx` |
+| Sound and music | `godot-audio` |
+| Levels, encounters | `level-design` |
+| Text, dialogue, quests | `narrative` |
+| Performance-sensitive work | `godot-performance` |
+| Export, CI | `godot-export` |
+Write the related files of a step together, then build once. Tuning goes into Resources; rules go into plain C# classes you can test; each entity gets its own scene.
 
-## 4. Implementation → `gameplay-dev`
-Pass the spec path and specialist outputs. It must finish with clean `gft-check`, `gft-build` and `gft-run` and return: changed files, how it verified, doubts.
+## 3. Verify (`godot-verify`)
+- `gft-build`, then a headless `gft-run` with simulated input for each behavior criterion. Write tests for new rules (`godot-testing`) and run `gft-test`.
+- For anything visible: `gft-run -S ...` sheets, read with Read, checked against the `art-direction` checklist and `quality-bar`. Fix the problems and shoot again.
 
-## 5. QA → `godot-qa`
-Pass the spec path and the changed files. It writes/runs tests and verifies each acceptance criterion with evidence (`gft-run` report, screenshots, test output).
-- If a criterion fails: back to step 4 (or the responsible specialist) with the literal QA report. **Max 3 rounds**; then stop and explain the blocker to the user.
+## 4. Fresh eyes (player-facing features of notable size)
+Run `playtest-critic` (foreground) with the request, the criteria and how to reach the feature (scene, debug args, input). Fix P0 and P1 issues.
 
-## 6. Review → `godot-reviewer`
-Reviews the diff (`git diff` if git; else the listed files). `BLOCKING` findings go back to step 4 (then QA again); `SUGGESTION`s are listed to the user.
+## 5. Review
+Run `godot-reviewer` once (foreground) on the diff. Fix BLOCKING items, then re-run `gft-build`, `gft-test` and the key `gft-run`.
 
-## 7. Close
-- Mark the spec and backlog line `done` (or `verifying` if `[human]` criteria remain).
-- Summarize in a few lines: what was done, evidence (a command the user can run, e.g. `gft-run -s res://...`), `[human]` criteria to test by playing, pending suggestions.
-- Never commit unless the user asks; suggest the message.
+## 6. Close
+Mark the spec or backlog line `done` (or `verifying` if a human must still judge feel). Summarize: what was done, the evidence (commands the user can run), what to test by playing, and pending suggestions. Never commit unless the user asks; suggest a message.

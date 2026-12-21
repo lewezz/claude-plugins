@@ -30,7 +30,9 @@ case "$FW" in
     export DOTNET_ROLL_FORWARD="${DOTNET_ROLL_FORWARD:-LatestMajor}"
     TARGET="${GF_TEST_PROJECT:-$GODOT_CSPROJ}"
     ARGS=(test "$TARGET" --nologo)
-    [[ -n "${GF_TEST_SETTINGS:-}" ]] && ARGS+=(--settings "$GF_TEST_SETTINGS")
+    SETTINGS="${GF_TEST_SETTINGS:-}"
+    [[ -z "$SETTINGS" && -f "$GODOT_PROJECT_DIR/.runsettings" ]] && SETTINGS="$GODOT_PROJECT_DIR/.runsettings"
+    [[ -n "$SETTINGS" ]] && ARGS+=(--settings "$SETTINGS")
     [[ -n "$FILTER" ]] && ARGS+=(--filter "$FILTER")
     gf_timeout "${GF_TEST_TIMEOUT:-600}" dotnet "${ARGS[@]}" >"$LOG" 2>&1; CODE=$?
     ;;

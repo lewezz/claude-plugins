@@ -17,7 +17,7 @@ Every acceptance criterion in a spec must land in at least one of these three le
 
 1. Add the GdUnit4Net NuGet packages to the game's `.csproj` (or to a separate test project referencing it): `gdUnit4.test.adapter` first, then `gdUnit4.api` (optionally `gdUnit4.analyzers`), plus `Microsoft.NET.Test.Sdk`. Use `dotnet add package <name>` instead of writing version numbers from memory.
 2. **Version mismatch**: the latest stable adapter may require a newer (even prerelease) `gdUnit4.api` than the latest stable one; restore then fails with `NU1605 Detected package downgrade`. Set `gdUnit4.api` to the exact version the error says the adapter needs.
-3. Set `GF_TEST_FRAMEWORK="gdunit4"` in `.godot-forge/config.env`. `gft-test` exports `GODOT_BIN`; optionally create a `.runsettings` and set `GF_TEST_SETTINGS=".runsettings"`.
+3. Set `GF_TEST_FRAMEWORK="gdunit4"` in `.godot-forge/config.env`. `gft-init` creates a `.runsettings` with `GODOT_BIN`; `gft-test` uses it automatically, and plain `dotnet test --settings .runsettings` works too.
 4. `gft-test` sets `DOTNET_ROLL_FORWARD=LatestMajor` (like Godot itself) so a `net8.0` test host runs when only a newer .NET runtime is installed.
 5. Run `gft-test` and check it finds 1 sample test before writing more.
 6. The GdUnit4Net scene API changes between major versions: if an API below does not exist, check the installed package's XML docs (`~/.nuget/packages/gdunit4.api/<version>/lib/*/gdUnit4Api.xml`).

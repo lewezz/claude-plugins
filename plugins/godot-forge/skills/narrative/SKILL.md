@@ -54,7 +54,7 @@ public partial class DialogueChoice : Resource
 - Item/lore text: name (≤3 words), one functional line, optional one flavor line.
 
 ## 5. Handoff to code
-Describe for `gameplay-dev` / `ui-designer`: which data types the runner must support, condition syntax, flags used, where text is shown (box, bubble, HUD), and skip/speed requirements from `qol-ux`.
+Decide before building the runner and the UI: which data types the runner must support, condition syntax, flags used, where text is shown (box, bubble, HUD), and skip/speed requirements from `qol-ux`.
 
 ## 6. Verifying
 - Every `TextKey` exists in the translation source (grep keys vs CSV/PO).

@@ -25,7 +25,7 @@ After adding or changing any model or texture, run **`gft-import`** and fix the 
 - Static scenes: baked lighting (`LightmapGI`) needs a bake from the editor (verify whether headless baking works in the installed version) and UV2 on meshes (`meshes/light_baking` import option).
 
 ## 4. Environment
-`WorldEnvironment` + `Environment` resource: background (sky or color), ambient light, tonemap (Filmic/ACES), glow (sparingly), SSAO, fog. `SDFGI`/`VoxelGI` give dynamic GI at a real cost — only with a reason, and note it for `technical-artist`. `ReflectionProbe` for local reflections in interiors.
+`WorldEnvironment` + `Environment` resource: background (sky or color), ambient light, tonemap (Filmic/ACES), glow (sparingly), SSAO, fog. `SDFGI`/`VoxelGI` give dynamic GI at a real cost — only with a reason, measured (`godot-performance`). For mood and stylized low-poly looks see `art-direction`. `ReflectionProbe` for local reflections in interiors.
 
 ## 5. LOD and visibility
 - Automatic mesh LOD from import (`meshes/generate_lods`); tune `LodBias` on the instance if popping is visible.

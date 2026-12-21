@@ -111,7 +111,8 @@ OUT="$(gft-init 2>&1)"; expect_code 0 $? "gft-init"
 [[ -f "$REPO/.godot-forge/config.env" ]] && ok || fail "gft-init creates config.env"
 [[ -f "$G/addons/godot_forge/godot_forge_bridge.gd" ]] && ok || fail "gft-init copies the bridge"
 expect_out 'GodotForgeBridge=' "$(cat "$G/project.godot")" "gft-init registers the autoload"
-[[ -f "$REPO/docs/gdd.md" && -f "$REPO/docs/backlog.md" ]] && ok || fail "gft-init creates docs/"
+[[ -f "$G/.runsettings" ]] && ok || fail "gft-init creates .runsettings"
+expect_out '<GODOT_BIN>.*godot-mono</GODOT_BIN>' "$(cat "$G/.runsettings" 2>/dev/null)" ".runsettings carries GODOT_BIN"
 expect_out '^\.godot-forge/out/$' "$(cat "$REPO/.gitignore")" "gft-init updates .gitignore"
 gft-init >/dev/null 2>&1
 [[ "$(grep -c godot_forge_bridge "$G/project.godot")" == 1 ]] && ok || fail "gft-init is idempotent (duplicate autoload)"
@@ -174,10 +175,17 @@ expect_out '^\[GF\] report: \.godot-forge/out/' "$OUT" "gft-run shows the report
 RUN_DIR="$(ls -d "$REPO"/.godot-forge/out/run-* 2>/dev/null | tail -n1)"
 [[ -f "$RUN_DIR/report.json" && -f "$RUN_DIR/log.txt" ]] && ok || fail "gft-run writes report.json and log.txt"
 expect_out "ARGS: .*--fixed-fps 60 " "$(cat "$RUN_DIR/log.txt" 2>/dev/null)" "gft-run passes --fixed-fps 60"
+OUT="$(gft-run --no-build -f 10 -S 5 res://scenes/main.tscn -- --game-wave=3 --game-god 2>&1)"; expect_code 0 $? "gft-run --sheet with game args"
+RUN_DIR2="$(ls -td "$REPO"/.godot-forge/out/run-* | head -n1)"
+LOG2="$(cat "$RUN_DIR2/log.txt" 2>/dev/null)"
+expect_out 'ARGS: .*--resolution 1280x720' "$LOG2" "gft-run -S opens a window at the default resolution"
+expect_no 'ARGS: .*--headless' "$LOG2" "gft-run -S is not headless"
+expect_out 'ARGS: .*--gf-sheet=.*sheet\.png --gf-sheet-every=5' "$LOG2" "gft-run -S passes the sheet args"
+expect_out 'ARGS: .*--gf-sheet-every=5 --game-wave=3 --game-god' "$LOG2" "gft-run passes game args after --"
 OUT="$(FAKE_GODOT_ERROR=1 gft-run --no-build res://scenes/main.tscn 2>&1)"; expect_code 2 $? "gft-run with ERROR in the log"
 expect_out 'something failed' "$OUT" "gft-run shows log errors"
 NRUNS="$(ls -d "$REPO"/.godot-forge/out/run-* | wc -l | tr -d ' ')"
-[[ "$NRUNS" == 2 ]] && ok || fail "two quick gft-run calls get separate folders (found $NRUNS)"
+[[ "$NRUNS" == 3 ]] && ok || fail "three quick gft-run calls get separate folders (found $NRUNS)"
 
 # --- 7. gft-import ---
 OUT="$(gft-import 2>&1)"; expect_code 0 $? "gft-import OK"
@@ -199,6 +207,9 @@ H="$PLUGIN/scripts"
 OUT="$(CLAUDE_PLUGIN_ROOT="$PLUGIN" bash "$H/hook-session-start.sh" </dev/null 2>&1)"; expect_code 0 $? "SessionStart in a project"
 expect_out 'Fake Game' "$OUT" "SessionStart detects the name"
 expect_out 'gft-import' "$OUT" "SessionStart lists the tools"
+expect_no 'WARNING: gft-run on PATH' "$OUT" "SessionStart: no PATH warning when this plugin's tools are first"
+OUT="$(PATH="$FAKEBIN:/usr/bin:/bin" CLAUDE_PLUGIN_ROOT="$PLUGIN" bash "$H/hook-session-start.sh" </dev/null 2>&1)"
+expect_out 'WARNING: gft-run on PATH is missing' "$OUT" "SessionStart warns when the tools are not on PATH"
 
 OUT="$(printf '{"tool_name":"Edit","tool_input":{"file_path":"%s"}}' "$G/Player.cs" \
        | CLAUDE_PLUGIN_ROOT="$PLUGIN" bash "$H/hook-post-edit.sh" 2>&1)"; expect_code 2 $? "PostToolUse with errors exits 2"
@@ -210,6 +221,16 @@ OUT="$(printf '{"tool_name":"Edit","tool_input":{"file_path":"%s"}}' "$G/Good.cs
        | CLAUDE_PLUGIN_ROOT="$PLUGIN" bash "$H/hook-post-edit.sh" 2>&1)"; expect_code 0 $? "PostToolUse on a clean file"
 OUT="$(printf '{"tool_name":"Write","tool_input":{"file_path":"%s"}}' "$REPO/README.md" \
        | CLAUDE_PLUGIN_ROOT="$PLUGIN" bash "$H/hook-post-edit.sh" 2>&1)"; expect_code 0 $? "PostToolUse ignores .md"
+
+# Build errors: block only when they are in the edited file (the fake dotnet reports them in Player.cs)
+printf 'public partial class Player\n{\n    // BREAK_BUILD\n}\n' >"$G/Player.cs"
+OUT="$(printf '{"tool_name":"Write","tool_input":{"file_path":"%s"}}' "$G/Good.cs" \
+       | CLAUDE_PLUGIN_ROOT="$PLUGIN" bash "$H/hook-post-edit.sh" 2>&1)"; expect_code 0 $? "PostToolUse does not block on errors in other files"
+expect_out 'Build fails in other files' "$OUT" "PostToolUse reports errors in other files"
+OUT="$(printf '{"tool_name":"Write","tool_input":{"file_path":"%s"}}' "$G/Player.cs" \
+       | CLAUDE_PLUGIN_ROOT="$PLUGIN" bash "$H/hook-post-edit.sh" 2>&1)"; expect_code 2 $? "PostToolUse blocks on build errors in the edited file"
+expect_out 'Player\.cs\(3,5\): error CS1002' "$OUT" "PostToolUse shows the build error"
+rm -f "$G/Player.cs"
 
 # Outside a Godot project: do nothing
 NOGODOT="$TMP/other"; mkdir -p "$NOGODOT"; echo 'class A {}' >"$NOGODOT/A.cs"

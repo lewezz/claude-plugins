@@ -2,6 +2,20 @@
 
 Semantic versioning. Bump `version` in `.claude-plugin/plugin.json` on each release and tag `godot-forge-vX.Y.Z`.
 
+## 0.3.0 — 2026-12-21
+Re-run of round 2 with 0.3.0: 57 min / $12.81 (0.2.0: 247 min / $57.56; plain Claude: 52 min / $8.19), same content and looks as plain Claude, plus 46 tests and an autoplay bot that wins.
+
+Redesign driven by a 2-round evaluation against plain Claude Code (2D platformer, 3D wave defense): the agent relay cost 2.3-4.7x the time and 2.8-7x the money of a plain session and still shipped less content and worse looks. The new model: the main session builds, the plugin supplies craft, a quality bar, fresh-eyes critics and tools.
+- **BREAKING: agents reduced to 2.** Removed the 13 implementing agents (`game-designer`, `godot-architect`, `gameplay-dev`, `godot-qa`, `gamefeel-expert`, `qol-designer`, `ui-designer`, `narrative-designer`, `2d-artist`, `3d-artist`, `audio-designer`, `level-designer`, `technical-artist`, `release-engineer`); their knowledge stays in the skills. New `playtest-critic` (plays the build, reads screenshot sheets, ranks issues by player impact). `godot-reviewer` now focuses on bugs a player would hit, max 10 blocking items.
+- **New `game` workflow**: builds a whole game from a brief — design one-pager, playable core first, content sized for play time, shell and audio, ≥2 screenshot-critique-fix art/feel loops, playtest critic, autoplay bot proof, review. `feature` hands over to it when the project has no gameplay yet.
+- **New skills**: `quality-bar` (ship bar and the tells of a cheap prototype) and `art-direction` (palette, framing math, layered 2D, drawn characters, generated tiles, low-poly 3D, WorldEnvironment mood, UI styling, screenshot checklist).
+- **Workflows rewritten** (`feature`, `polish`, `bug`, `playtest`, `qol-audit`): the main session implements; subagents only for critique and review, always in the foreground (headless `claude -p` killed background agents after 10 min).
+- **Lighter docs**: `docs/design.md` one-pager replaces the GDD, ADRs and long specs; specs only for features touching >3 systems (≤30 lines).
+- **gft-run**: `-S N` contact sheets (one image, up to 12 thumbnails), `--res WxH`, and `-- args` passed to the game (reach any moment with debug args). The bridge gains `--gf-sheet*`.
+- **Hook**: build errors only block when they are in the edited file; errors in files not written yet are reported without blocking.
+- **SessionStart** warns when the `gft-run` on PATH is not this plugin's (an older installed version shadowing it) and prints the PATH prefix to use.
+- **gft-init** creates `.runsettings` (GODOT_BIN) instead of docs templates; `gft-test` uses it automatically, so plain `dotnet test` works too.
+
 ## 0.2.0 — 2026-12-19
 - **English everywhere**: skills, agents, templates, tool output, hook feedback, bridge messages, docs. Agents and workflows reply to the user in the user's language and write code/docs in English unless the project's CLAUDE.md says otherwise.
 - **Tools renamed** `gf-*` → `gft-*` (`gft-init`, `gft-check`, `gft-build`, `gft-run`, `gft-test`). Env vars (`GF_*`, `GODOT_*`), bridge args (`--gf-*`), `GodotForgeBridge` and `.godot-forge/` are unchanged.

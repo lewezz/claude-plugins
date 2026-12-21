@@ -1,35 +1,33 @@
 ---
 name: game-design
-description: Game design documentation for agent work — living GDD, feature specs with checkable acceptance criteria, backlog and playtest notes. Use it when defining or changing mechanics, writing a spec, prioritizing the backlog or turning a vague idea into implementable work.
+description: Lightweight game design for agent work — the one-page design doc, sizing content for play time, checkable done criteria, short feature specs and the backlog. Use it when defining or changing mechanics, turning a vague idea into implementable work, sizing scope, or tuning balance.
 ---
 
-# Agent-oriented game design
+# Lightweight game design
 
-Documents live in the project's `docs/` (created by `gft-init`):
+Design documents exist to make decisions, not to be read. Keep them short; the game is the deliverable.
 
 | File | Purpose |
 |---|---|
-| `docs/gdd.md` | Vision, pillars, core loop, mechanics, controls, aesthetics. Short and alive. Template: [templates/gdd.md](templates/gdd.md) |
-| `docs/backlog.md` | Prioritized features/bugs with status. Template: [templates/backlog.md](templates/backlog.md) |
-| `docs/specs/NNN-name.md` | One spec per feature. Template: [templates/feature-spec.md](templates/feature-spec.md) |
-| `docs/playtests/YYYY-MM-DD.md` | Playtest observations (automated or human) |
-| `docs/audits/qol-YYYY-MM-DD.md` | QoL audits (`qol-audit` workflow) |
+| `docs/design.md` | One page: pitch, pillars, loop, content, art direction, feel, audio, milestones, done criteria, decisions. Template: `skills/game/templates/design.md` (in this plugin) |
+| `docs/specs/NNN-name.md` | Only for features touching >3 systems: ≤ 30 lines. Template: [templates/feature-spec.md](templates/feature-spec.md) |
+| `docs/backlog.md` | Optional prioritized list. Template: [templates/backlog.md](templates/backlog.md) |
+| `docs/playtests/`, `docs/audits/` | Notes from the `playtest` and `qol-audit` workflows |
 
 ## Rules
-1. **Read the GDD before proposing anything.** If the request contradicts the pillars, say so and ask.
-2. **Machine-checkable acceptance criteria.** Bad: "the jump feels good". Good: "Holding `jump` 1 frame from the ground lifts the player 48–64 px; holding it 15 frames, 96–128 px". Mark subjective items (game feel) `[human]` for the user to validate and give tunable starting values in a `.tres`.
-3. **Concrete names**: input actions, node names, signals, data resources and affected scenes. Implementation and QA agents use them literally.
-4. **Balance numbers in Resources**, never in code text. The spec gives starting values.
-5. **Small scope**: if a spec has more than ~5 criteria or touches more than ~3 systems, split it.
-6. Keep the backlog: add the line when creating a spec; mark it done with the date when closing.
-7. Record only decisions already made in the GDD; doubts go to the spec's "Open questions".
-8. **Specialists**: list in the spec the specialist agents the feature needs (feel, QoL, UI, narrative, art, audio, level, VFX, release) so the orchestrator involves them.
+1. **Read `docs/design.md` before proposing anything.** If a request contradicts the pillars, say so.
+2. **Brief → criteria, nothing dropped.** Every explicit requirement of the user becomes a done criterion. Vague briefs get decisions written in "Decisions", not questions, when no human can answer.
+3. **Checkable criteria.** Bad: "the jump feels good". Good: "holding jump 1 frame lifts the player 48–64 px; 15 frames, 96–128 px · verify: gft-run -i ... -w Player:position". Subjective items are `[human]`, with tunable starting values.
+4. **Size content to play time, variety over count.** Rough guide for a 10-minute game: 3–4 enemy/obstacle types plus a twist or boss, 6–10 upgrades or unlocks, a new element every 1–2 minutes, a climax, win and lose endings. "Small but finished" means fewer systems done completely, not fewer kinds of content.
+5. **Delight on purpose.** When the brief invites it ("surprise me"), add 2–4 small surprises: a reactive detail, a secret, a satisfying combo, a dramatic finale.
+6. **Balance in Resources** (`.tres`), grouped (one `WaveTable`, one `PlayerTuning`); give starting values and tune with bots and playtests.
+7. **Concrete names** in specs: input actions, scenes, signals, resources.
 
-## Turning an idea into a spec
-1. Rephrase the idea as one "the player can..." sentence.
-2. Identify which GDD pillar it serves.
-3. Define behavior as rules + edge cases.
-4. Write acceptance criteria (automatable first).
-5. List tunable data with starting values.
-6. List the specialists needed.
-7. List open questions: if one blocks, ask the user before implementation.
+## Idea → design
+1. One sentence: "the player is … and does … to feel …".
+2. Three pillars that settle trade-offs.
+3. Core loop and verbs; controls for keyboard/mouse and gamepad.
+4. Content list sized by rule 4; delighters by rule 5.
+5. Art direction with numbers (`art-direction`), feel targets (`game-feel`), audio plan.
+6. Milestones: M1 playable core → M2 content → M3 shell + audio → M4 art + feel.
+7. Done criteria (≤ 12) with how each is verified.

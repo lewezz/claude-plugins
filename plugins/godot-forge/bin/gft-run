@@ -1,37 +1,44 @@
 #!/usr/bin/env bash
 # gft-run — run the game (or a scene) unattended and summarize what happened.
 #
-# Usage: gft-run [options] [res://path/scene.tscn]
+# Usage: gft-run [options] [res://path/scene.tscn] [-- game args...]
 #   -f, --frames N        frames to simulate (default 120 = 2 s of game time)
 #   -i, --input SPEC      simulated input: "wait:30,move_right:60,jump:5,move_right+jump:20"
+#   -S, --sheet N         contact sheet: one image with a thumbnail every N frames (max 12; opens a window)
 #   -s, --shot            save a final screenshot (opens a window; on Linux without a display uses xvfb-run)
 #   -e, --shots-every N   extra screenshots every N frames (implies --shot)
+#   --res WxH             window size for screenshots/sheets (default 1280x720)
 #   -w, --watch SPEC      properties to record: "Player:velocity;Player:Health"
 #   -d, --depth N         scene tree depth in the report (default 6)
 #   -t, --timescale X     set Engine.time_scale
 #   --no-build            skip the build
 #   --timeout SEC         wall-clock limit (default 90)
+#   -- ARGS...            passed to the game as user args (e.g. -- --game-start=play --game-wave=3)
 #
-# Output: folder .godot-forge/out/run-<date>/ with log.txt, report.json and screenshots.
+# Output: folder .godot-forge/out/run-<date>/ with log.txt, report.json, sheet.png and screenshots.
 GF_HOME="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$GF_HOME/scripts/lib.sh"
 gf_load
 gf_require_project
 gf_require_godot
 
-FRAMES=120; INPUT=""; SHOT=0; EVERY=0; WATCH=""; DEPTH=6; TS=""; BUILD=1; TMO=90; SCENE=""
+FRAMES=120; INPUT=""; SHOT=0; EVERY=0; SHEET=0; RES="1280x720"; WATCH=""; DEPTH=6; TS=""; BUILD=1; TMO=90; SCENE=""
+GAME_ARGS=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
     -f|--frames) FRAMES="$2"; shift 2 ;;
     -i|--input) INPUT="$2"; shift 2 ;;
     -s|--shot) SHOT=1; shift ;;
     -e|--shots-every) EVERY="$2"; SHOT=1; shift 2 ;;
+    -S|--sheet) SHEET="$2"; shift 2 ;;
+    --res) RES="$2"; shift 2 ;;
+    --) shift; GAME_ARGS=("$@"); break ;;
     -w|--watch) WATCH="$2"; shift 2 ;;
     -d|--depth) DEPTH="$2"; shift 2 ;;
     -t|--timescale) TS="$2"; shift 2 ;;
     --no-build) BUILD=0; shift ;;
     --timeout) TMO="$2"; shift 2 ;;
-    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
     res://*|*.tscn) SCENE="$1"; shift ;;
     *) gf_die "Unknown option: $1" ;;
   esac
@@ -52,8 +59,9 @@ mkdir -p "$RUN_DIR"
 LOG="$RUN_DIR/log.txt"
 REPORT="$RUN_DIR/report.json"
 
+WINDOWED=0; [[ $SHOT -eq 1 || $SHEET -gt 0 ]] && WINDOWED=1
 ARGS=(--path "$GODOT_PROJECT_DIR")
-[[ $SHOT -eq 0 ]] && ARGS+=(--headless)
+if [[ $WINDOWED -eq 0 ]]; then ARGS+=(--headless); else ARGS+=(--resolution "$RES"); fi
 # --fixed-fps: each frame advances exactly 1/TICKS s of game time (one physics tick), independent of the wall clock.
 # So N frames of input = N physics ticks, results are reproducible and headless runs at full speed.
 TICKS="$(sed -nE "s/^physics\/common\/physics_ticks_per_second=([0-9]+).*/\1/p" "$GODOT_PROJECT_DIR/project.godot" | head -n1)"
@@ -65,9 +73,11 @@ ARGS+=(-- "--gf-frames=$FRAMES" "--gf-report=$REPORT" "--gf-tree-depth=$DEPTH")
 [[ -n "$TS" ]] && ARGS+=("--gf-timescale=$TS")
 [[ $SHOT -eq 1 ]] && ARGS+=("--gf-shot=$RUN_DIR/shot.png")
 [[ $EVERY -gt 0 ]] && ARGS+=("--gf-shots-every=$EVERY")
+[[ $SHEET -gt 0 ]] && ARGS+=("--gf-sheet=$RUN_DIR/sheet.png" "--gf-sheet-every=$SHEET")
+[[ ${#GAME_ARGS[@]} -gt 0 ]] && ARGS+=("${GAME_ARGS[@]}")
 
 RUNNER=()
-if [[ $SHOT -eq 1 && "$(uname -s)" == Linux && -z "${DISPLAY:-}" && -z "${WAYLAND_DISPLAY:-}" ]]; then
+if [[ $WINDOWED -eq 1 && "$(uname -s)" == Linux && -z "${DISPLAY:-}" && -z "${WAYLAND_DISPLAY:-}" ]]; then
   command -v xvfb-run >/dev/null 2>&1 && RUNNER=(xvfb-run -a -s "-screen 0 1280x720x24") \
     || gf_info "No display and no xvfb-run: the screenshot will probably fail."
 fi
@@ -89,8 +99,8 @@ if [[ -n "$PROBLEMS" ]]; then
 else
   echo "No errors or warnings in the log."
 fi
-grep -E '^\[GF\] (screenshot|report):' "$LOG" | gf_rel
-echo "Folder: ${RUN_DIR#$GF_REPO/}  (log.txt$( [[ -f "$REPORT" ]] && echo ', report.json')$( [[ $SHOT -eq 1 ]] && echo ', shot.png'))"
+grep -E '^\[GF\] (screenshot|report|sheet):' "$LOG" | gf_rel
+echo "Folder: ${RUN_DIR#$GF_REPO/}  (log.txt$( [[ -f "$REPORT" ]] && echo ', report.json')$( [[ $SHOT -eq 1 ]] && echo ', shot.png')$( [[ -f "$RUN_DIR/sheet.png" ]] && echo ', sheet.png'))"
 
 if [[ -n "$PROBLEMS" ]] && grep -qE 'ERROR|Unhandled exception' <<<"$PROBLEMS"; then exit 2; fi
 [[ $CODE -eq 0 ]] || exit 1

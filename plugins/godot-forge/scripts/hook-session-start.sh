@@ -10,6 +10,10 @@ if [[ ! -f "$GF_CONFIG" ]] || ! grep -q godot_forge_bridge "$GODOT_PROJECT_DIR/p
   echo "Not initialized for agents: suggest the user run /godot-forge:init."
 fi
 [[ -z "$GODOT_CSPROJ" ]] && echo "WARNING: no .csproj; this plugin targets Godot with C#."
-echo "Tools on PATH: gft-check (lint), gft-build, gft-run (run/screenshot/simulate input), gft-test, gft-import, gft-init."
-echo "Game docs in docs/ (gdd.md, backlog.md, specs/, adr/). Load the godot-csharp skill before writing Godot C#."
+P="$(command -v gft-run 2>/dev/null)"
+if [[ -z "$P" || ! "$P" -ef "$GF_HOME/bin/gft-run" ]]; then
+  echo "WARNING: gft-run on PATH is ${P:-missing}, not this plugin's (another godot-forge version?). Run the tools as: export PATH=\"$GF_HOME/bin:\$PATH\"; gft-..."
+fi
+echo "Tools on PATH: gft-check (lint), gft-build, gft-run (run, simulate input, -S screenshot sheets), gft-test, gft-import, gft-init."
+echo "New game from a brief: godot-forge:game workflow. Feature: godot-forge:feature. Design doc: docs/design.md. Load godot-csharp before writing Godot C#."
 exit 0

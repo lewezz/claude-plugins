@@ -5,7 +5,7 @@ description: Quality-of-life checklist and patterns for Godot 4 C# games — pau
 
 # Quality of life (QoL)
 
-**QoL decides WHAT exists and how it behaves** (options, defaults, persistence, rules). **UI decides HOW it looks and is navigated** (`godot-ui`). The QoL designer hands the UI designer a list of options with types, ranges and defaults.
+**QoL decides WHAT exists and how it behaves** (options, defaults, persistence, rules). **UI decides HOW it looks and is navigated** (`godot-ui`). Decide the option list (types, ranges, defaults) before building the screens.
 
 ## 1. Checklist by priority
 
@@ -92,9 +92,9 @@ Save on safe moments (checkpoint, level end, menu open), not on a blind timer du
 
 ## 6. Audit template
 ```
-| # | Issue | Impact (high/med/low) | Effort (S/M/L) | Owner agent | Fix |
-|---|---|---|---|---|---|
-| 1 | No pause during gameplay | high | S | qol-designer + ui-designer | Pause menu on ui_cancel, tree paused |
+| # | Issue | Impact (high/med/low) | Effort (S/M/L) | Fix |
+|---|---|---|---|---|
+| 1 | No pause during gameplay | high | S | Pause menu on ui_cancel, tree paused |
 ```
 Impact = how many players hit it × how bad it is. Evidence: screenshot or report path per row.
 

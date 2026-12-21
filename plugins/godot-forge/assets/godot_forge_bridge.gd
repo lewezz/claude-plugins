@@ -8,6 +8,9 @@ extends Node
 ##   --gf-input=SPEC          input sequence: "wait:30,move_right:60,jump:5,move_right+jump:20"
 ##   --gf-shot=PATH.png       save a screenshot at the end (not with --headless)
 ##   --gf-shots-every=N       also a screenshot every N frames (PATH_0001.png, ...)
+##   --gf-sheet=PATH.png      contact sheet: one image with a thumbnail every --gf-sheet-every frames
+##   --gf-sheet-every=N       frames between sheet thumbnails (default 60); max 12 thumbnails, evenly kept
+##   --gf-sheet-cols=N        thumbnails per row (default 3)
 ##   --gf-report=PATH.json    JSON report: scene tree, watched properties, metrics
 ##   --gf-tree-depth=N        max tree depth in the report (default 6)
 ##   --gf-watch=A:prop;B:prop paths (relative to the current scene) and properties to record
@@ -16,6 +19,10 @@ extends Node
 var _args := {}
 var _frame := 0
 var _watch_log: Array = []
+var _sheet_imgs: Array = []
+var _sheet_frames: Array = []
+const SHEET_MAX: int = 12
+const SHEET_THUMB_W: int = 640
 
 func _ready() -> void:
 	if not OS.is_debug_build():
@@ -66,6 +73,8 @@ func _run() -> void:
 	}
 	if _args.has("shot"):
 		await _screenshot(String(_args["shot"]))
+	if _args.has("sheet"):
+		_save_sheet(String(_args["sheet"]))
 	if _args.has("report"):
 		var f := FileAccess.open(String(_args["report"]), FileAccess.WRITE)
 		if f:
@@ -85,6 +94,55 @@ func _step(shots_every: int) -> void:
 	if shots_every > 0 and _args.has("shot") and _frame % shots_every == 0:
 		var base: String = String(_args["shot"]).get_basename()
 		await _screenshot("%s_%04d.png" % [base, _frame])
+	if _args.has("sheet"):
+		var every: int = maxi(1, int(_args.get("sheet-every", "60")))
+		if _frame % every == 0:
+			await _sheet_capture()
+
+func _sheet_capture() -> void:
+	await RenderingServer.frame_post_draw
+	var tex: ViewportTexture = get_viewport().get_texture()
+	var img: Image = tex.get_image() if tex else null
+	if img == null or img.is_empty():
+		return
+	var h: int = int(round(float(img.get_height()) * SHEET_THUMB_W / float(img.get_width())))
+	img.resize(SHEET_THUMB_W, maxi(1, h), Image.INTERPOLATE_BILINEAR)
+	_sheet_imgs.append(img)
+	_sheet_frames.append(_frame)
+
+func _save_sheet(path: String) -> void:
+	if _sheet_imgs.is_empty():
+		push_warning("[GF] sheet unavailable (--headless mode, or fewer frames than --gf-sheet-every)")
+		return
+	# Keep at most SHEET_MAX thumbnails, evenly spread over the run
+	var keep: Array = []
+	var keep_frames: Array = []
+	var n: int = _sheet_imgs.size()
+	var count: int = mini(n, SHEET_MAX)
+	for i in count:
+		var idx: int = n - 1
+		if count > 1:
+			idx = floori(float(i) * float(n - 1) / float(count - 1))
+		keep.append(_sheet_imgs[idx])
+		keep_frames.append(_sheet_frames[idx])
+	var cols: int = clampi(int(_args.get("sheet-cols", "3")), 1, 6)
+	var rows: int = int(ceil(float(keep.size()) / float(cols)))
+	var first: Image = keep[0]
+	var tw: int = first.get_width()
+	var th: int = first.get_height()
+	var gap: int = 4
+	var sheet: Image = first.duplicate() as Image
+	sheet.resize(cols * tw + (cols - 1) * gap, rows * th + (rows - 1) * gap, Image.INTERPOLATE_NEAREST)
+	sheet.fill(Color(0.1, 0.1, 0.1))
+	for i in keep.size():
+		var im: Image = keep[i]
+		var dst: Vector2i = Vector2i((i % cols) * (tw + gap), floori(float(i) / float(cols)) * (th + gap))
+		sheet.blit_rect(im, Rect2i(0, 0, mini(tw, im.get_width()), mini(th, im.get_height())), dst)
+	var err: Error = sheet.save_png(path)
+	if err == OK:
+		print("[GF] sheet: ", path, " frames=", keep_frames, " (row-major, ", cols, " per row)")
+	else:
+		push_error("[GF] error saving sheet: %s" % error_string(err))
 
 func _parse_input(spec: String) -> Array:
 	var out: Array = []

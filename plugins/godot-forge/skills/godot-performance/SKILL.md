@@ -56,7 +56,7 @@ b.ProcessMode = ProcessModeEnum.Inherit; b.Visible = true;
 ## 6. Rendering
 - 2D: draw calls rise with different textures/materials; use atlases and shared materials. Large transparent overdraw (fog, particles) costs fill rate.
 - 3D: shadow-casting lights, real-time GI (SDFGI/VoxelGI), screen-space effects (SSAO, SSR), transparency and high particle counts are the usual suspects. Use LOD, visibility ranges, `MultiMeshInstance3D` for repeats.
-- Renderer choice (Forward+, Mobile, Compatibility) changes costs and features; keep the project's choice unless an ADR says otherwise.
+- Renderer choice (Forward+, Mobile, Compatibility) changes costs and features; keep the project's choice unless a recorded decision says otherwise.
 
 ## 7. Report format
 ```

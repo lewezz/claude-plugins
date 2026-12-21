@@ -5,10 +5,10 @@ Personal Claude Code plugin catalog. Internal catalog name: `forge-plugins` (the
 ## Layout
 - `.claude-plugin/marketplace.json`: catalog; each plugin listed with `source: ./plugins/<name>`.
 - `plugins/godot-forge/`: plugin for Godot 4 C# games (see its README). Install: `godot-forge@forge-plugins`.
-  - `agents/`: 15 subagents. Core: game-designer, godot-architect, gameplay-dev, godot-qa, godot-reviewer. Specialists: gamefeel-expert, qol-designer, ui-designer, narrative-designer, 2d-artist, 3d-artist, audio-designer, level-designer, technical-artist, release-engineer.
-  - `skills/`: 17 knowledge skills (godot-csharp, godot-scenes, godot-verify, godot-testing, godot-patterns, game-design, game-feel, qol-ux, godot-ui, narrative, godot-2d-art, godot-3d-art, godot-shaders-vfx, godot-audio, level-design, godot-performance, godot-export) and 6 workflows: `init` (`disable-model-invocation: true`, it modifies project files) and model-invocable `feature`, `bug`, `playtest`, `polish`, `qol-audit`.
+  - `agents/`: 2 fresh-eyes subagents: `playtest-critic` (plays, reads screenshot sheets, ranks issues) and `godot-reviewer` (bug-focused review). Both read-only.
+  - `skills/`: 19 knowledge skills (quality-bar, art-direction, game-design, game-feel, godot-csharp, godot-scenes, godot-patterns, godot-verify, godot-testing, godot-ui, qol-ux, godot-audio, level-design, narrative, godot-2d-art, godot-3d-art, godot-shaders-vfx, godot-performance, godot-export) and 7 workflows: `init` (`disable-model-invocation: true`, it modifies project files) and model-invocable `game`, `feature`, `polish`, `bug`, `playtest`, `qol-audit`.
   - `bin/`: `gft-*` tools (added to PATH when the plugin is enabled): gft-init, gft-check, gft-build, gft-run, gft-test, gft-import. Shared logic in `scripts/lib.sh`. New tools use the `gft-` prefix.
-  - `hooks/hooks.json` + `scripts/hook-*.sh`: SessionStart (detection) and PostToolUse (gft-check + gft-build after editing .cs/.tscn/.tres; exit 2 so Claude sees the error).
+  - `hooks/hooks.json` + `scripts/hook-*.sh`: SessionStart (detection) and PostToolUse (gft-check + gft-build after editing .cs/.tscn/.tres; exit 2 only when the error is in the edited file) — SessionStart also warns when another godot-forge version shadows `gft-*` on PATH.
   - `assets/godot_forge_bridge.gd`: autoload that `gft-init` copies into the game project; active only with `--gf-*` args and in debug builds.
 - `tests/smoke.sh`: smoke test with a fake project and fake binaries.
 
@@ -19,7 +19,8 @@ Personal Claude Code plugin catalog. Internal catalog name: `forge-plugins` (the
 - Unchanged names: env vars `GF_*`/`GODOT_*`, bridge args `--gf-*`, `GodotForgeBridge`, the `.godot-forge/` folder.
 - Bridge GDScript: explicit typing (no `:=` on Variant), compatible with Godot 4.2+.
 - Do not invent Godot/GdUnit4 APIs. Check them against the installed version (`GodotSharp.xml` inside the Godot .NET install, or the package XML docs in `~/.nuget/packages/`); otherwise mark them "verify in the installed version" in the skill.
-- Agents: one-sentence `description` saying when to use it, `skills:` preload list, `model: inherit`, a fallback line to invoke missing skills, an explicit boundary, a fixed return format, the language line, under ~50 lines.
+- Agents: one-sentence `description` saying when to use it, `skills:` preload list, `model: inherit`, a fallback line to invoke missing skills, an explicit boundary, a fixed return format, the language line, under ~50 lines. Add an agent only for fresh eyes (critique, review), never for implementation.
+- Workflows run subagents in the foreground only (headless `claude -p` kills background agents after 10 min).
 
 ## Verifying changes
 1. `bash -n plugins/godot-forge/bin/* plugins/godot-forge/scripts/*.sh`
@@ -39,9 +40,12 @@ Bump `version` in `plugins/<name>/.claude-plugin/plugin.json`, add the entry to 
 ## Decisions
 - Referenced plugin instead of copying folders into each project: one original that updates. Game-specific content goes in the game project's `CLAUDE.md`, `docs/` and `.claude/skills/`.
 - Plugins split by **stack**, not by language (e.g. a future `bevy-forge` for Rust games and `rust-dev` for non-game Rust). Do not extract a shared plugin (`gamedev-core`) until a second game plugin exists and real duplication is visible.
-- `feature` workflow: spec → (architect if needed) → specialists → implementation → QA (max 3 rounds) → review → close. Stops after the spec unless `--auto`. Never commits unless the user asks.
-- `feature`, `bug`, `playtest`, `polish`, `qol-audit` are model-invocable; `init` stays manual.
+- **Single author (0.3.0)**: the main session implements; the plugin supplies skills, `quality-bar`, tools and fresh-eyes agents. Decided after a 2-round evaluation (`~/Desktop/plugin-eval/`): the 15-agent relay cost 2.3-4.7x time and 2.8-7x money vs plain Claude and shipped less content and worse looks.
+- `game` workflow: design one-pager → M1 core → M2 content → M3 shell+audio → M4 art+feel (≥2 screenshot loops) → playtest-critic → autoplay bot proof → review → close. `feature` hands over to `game` when the project has no gameplay. Stops after the design/plan unless `--auto`. Never commits unless the user asks.
+- Docs stay light: `docs/design.md` one-pager; specs only for features touching >3 systems.
+- `game`, `feature`, `bug`, `playtest`, `polish`, `qol-audit` are model-invocable; `init` stays manual.
 
 ## Pending
 - [ ] Optional: square PNG icon at `plugins/godot-forge/.claude-plugin/icon.png` (the validator's only warning).
+- [ ] Re-run the plugin evaluation after each significant change (same lighthouse prompt, `~/Desktop/plugin-eval/`).
 - [ ] Real test still missing for: screenshots on Linux with xvfb, GoDotTest, `gft-import` fallback on Godot versions without `--import`. Done on macOS with Godot 4.7.2 .NET: bridge, `--fixed-fps`, `--quit-after`, timeouts, windowed screenshots, `gft-test` with GdUnit4Net, `gft-import`.
