@@ -54,7 +54,7 @@ Load `art-direction` and `game-feel`. Then loop at least twice:
 Then apply the feel list: hitstop, shake, squash, flashes, particles, easing and audio pitch variance, tuned through Resources.
 
 ## 6. Fresh eyes → `playtest-critic` (foreground)
-Pass it the brief, the `docs/design.md` path, how to launch every moment (scenes, debug args, controls) and the autoplay command. It plays, looks and returns ranked issues. Fix every P0 and P1 you can. If the fixes were large, run it once more.
+Pass it the brief, the `docs/design.md` path, how to launch every moment (scenes, debug args, controls) and the autoplay command. It plays, looks and returns ranked issues. Fix every P0 and P1 you can. If the fixes were large, run it once more. P2 items: fix the cheap ones and list the rest in the summary; do not loop on taste.
 
 ## 7. Prove it
 - **Autoplay bot**: a debug-only bot (for example `--game-autoplay`) that plays the real game to the win screen, plus an idle run that reaches the lose state. Run both headless; they must exit with the expected result and no errors.
@@ -66,3 +66,5 @@ Review the whole project. Fix the BLOCKING items, then re-run the step 7 checks.
 
 ## 9. Close
 `README.md`: how to run, controls, what is in the game, an architecture map, how to verify (commands), known limits. Update the status in `docs/design.md`. Then give the user a short summary: what was built, the evidence, and what needs a human (feel, difficulty, real gamepad). Never commit unless the user asks.
+
+If a gft tool, hook or skill instruction was wrong, missing or cost you a detour, append one line per problem to `.godot-forge/friction.log` (`date | tool or skill | what happened | workaround`) and mention it in the summary: it is how the plugin gets fixed.

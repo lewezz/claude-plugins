@@ -45,4 +45,4 @@ Run `playtest-critic` (foreground) with the request, the criteria and how to rea
 Run `godot-reviewer` once (foreground) on the diff. Fix BLOCKING items, then re-run `gft-build`, `gft-test` and the key `gft-run`.
 
 ## 6. Close
-Mark the spec or backlog line `done` (or `verifying` if a human must still judge feel). Summarize: what was done, the evidence (commands the user can run), what to test by playing, and pending suggestions. Never commit unless the user asks; suggest a message.
+Mark the spec or backlog line `done` (or `verifying` if a human must still judge feel). Summarize: what was done, the evidence (commands the user can run), what to test by playing, and pending suggestions. Never commit unless the user asks; suggest a message. If a gft tool, hook or skill instruction was wrong, missing or cost you a detour, append one line to `.godot-forge/friction.log` (`date | tool or skill | what happened | workaround`) and mention it.

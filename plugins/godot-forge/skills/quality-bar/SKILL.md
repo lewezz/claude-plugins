@@ -41,6 +41,7 @@ A player judges a game in the first 30 seconds by how it looks and responds, and
 ## 6. UX
 - Menus fully usable with keyboard and gamepad (initial focus, neighbors, back with Esc/B).
 - Pause anywhere in play; options persisted; restart from the end screen in one action.
+- HUD and menus intact at other window sizes (`gft-run -S ... --res 1024x768`, `--res 2560x1080`): nothing clipped, overlapping or off screen.
 - First 30 seconds teach the controls in the game (prompt, tutorial wave), not only in the README.
 
 ## 7. Stability (proven, not assumed)

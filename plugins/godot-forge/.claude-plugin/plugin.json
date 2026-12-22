@@ -1,7 +1,7 @@
 {
   "name": "godot-forge",
   "displayName": "godot-forge",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Workflows, craft skills, a quality bar, playtest critics and verification tools for building Godot 4 C# games",
   "author": { "name": "forge-plugins" },
   "license": "MIT",

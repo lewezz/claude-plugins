@@ -20,6 +20,7 @@ Personal Claude Code plugin catalog. Internal catalog name: `forge-plugins` (the
 - Bridge GDScript: explicit typing (no `:=` on Variant), compatible with Godot 4.2+.
 - Do not invent Godot/GdUnit4 APIs. Check them against the installed version (`GodotSharp.xml` inside the Godot .NET install, or the package XML docs in `~/.nuget/packages/`); otherwise mark them "verify in the installed version" in the skill.
 - Agents: one-sentence `description` saying when to use it, `skills:` preload list, `model: inherit`, a fallback line to invoke missing skills, an explicit boundary, a fixed return format, the language line, under ~50 lines. Add an agent only for fresh eyes (critique, review), never for implementation.
+- Change skills from observed failures (eval logs, a game's `.godot-forge/friction.log`), not imagined ones; re-run the evaluation after significant changes.
 - Workflows run subagents in the foreground only (headless `claude -p` kills background agents after 10 min).
 
 ## Verifying changes

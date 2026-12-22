@@ -2,6 +2,13 @@
 
 Semantic versioning. Bump `version` in `.claude-plugin/plugin.json` on each release and tag `godot-forge-vX.Y.Z`.
 
+## 0.3.1 — 2026-12-22
+Ideas adopted after reviewing an external agent-config repo (dotagents): only what fits a game workflow.
+- `playtest-critic`: coverage now includes every overlay open and two extra window sizes; every score cites a sheet (`?` when not captured); P0/P1 reserved for concrete player-facing failures; new `VERDICT: SHIP | FIX FIRST` line.
+- `godot-reviewer`: try to disprove each blocking item before reporting it; new check for silent failures (`?.`, `GetNodeOrNull`, empty `catch` hiding miswired scenes) and hollow tests.
+- `game` / `feature`: P2 critic items are not looped on; tool or skill problems are logged to `.godot-forge/friction.log` to feed plugin fixes.
+- `quality-bar`: HUD and menus must survive 1024x768 and ultrawide.
+
 ## 0.3.0 — 2026-12-21
 Re-run of round 2 with 0.3.0: 57 min / $12.81 (0.2.0: 247 min / $57.56; plain Claude: 52 min / $8.19), same content and looks as plain Claude, plus 46 tests and an autoplay bot that wins.
 
