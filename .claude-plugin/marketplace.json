@@ -7,6 +7,11 @@
       "name": "godot-forge",
       "source": "./plugins/godot-forge",
       "description": "Agents, skills and tools for building Godot 4 C# games"
+    },
+    {
+      "name": "landingpage-forge",
+      "source": "./plugins/landingpage-forge",
+      "description": "Creative direction, motion and WebGL skills, critics and visual verification for spectacular landing pages"
     }
   ]
 }

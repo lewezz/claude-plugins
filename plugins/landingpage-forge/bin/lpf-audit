@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# lpf-audit — runtime audit: errors, overflow, hidden content, a11y, CLS, weight, scroll fps.
+# Usage: lpf-audit [--url URL] [--page /path]
+LPF_HOME="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$LPF_HOME/scripts/lib.sh"
+lpf_load
+lpf_require_browser_tools
+exec node "$LPF_HOME/scripts/browser.mjs" audit "$@"

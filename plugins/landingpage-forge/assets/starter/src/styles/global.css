@@ -1,0 +1,33 @@
+@import 'lenis/dist/lenis.css';
+
+/* Placeholders. Replace every value with the ones in docs/concept.md. */
+:root {
+  --ground: #fff;
+  --ink: #000;
+  --accent: #777;
+  --text: 1.0625rem;
+  --gutter: clamp(1.25rem, 4vw, 4rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { background: var(--ground); color: var(--ink); font-size: var(--text); line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: clip; }
+h1, h2, h3 { line-height: 1; text-wrap: balance; }
+p { text-wrap: pretty; }
+img, svg, video, canvas { display: block; max-width: 100%; }
+img, video { height: auto; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+::selection { background: var(--ink); color: var(--ground); }
+
+.skip { position: absolute; left: 0; top: 0; padding: 0.75rem 1rem; background: var(--ink); color: var(--ground); transform: translateY(-110%); z-index: 100; }
+.skip:focus { transform: none; }
+
+/* Hidden only while the intro is about to run (see Base.astro) */
+.js:not(.ready) [data-intro] { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .js:not(.ready) [data-intro] { visibility: visible; }
+}

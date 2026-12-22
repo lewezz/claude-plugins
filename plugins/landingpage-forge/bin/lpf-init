@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# lpf-init — prepare a landing page project. Never overwrites existing files.
+# Usage: lpf-init [dir] [--no-install]
+#   Folder without package.json: copies the Astro + GSAP + Lenis + Three.js starter and installs it.
+#   Folder with package.json: only adds .landingpage-forge/ (turns on the hooks and tool output folder).
+LPF_HOME="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$LPF_HOME/scripts/lib.sh"
+DIR="."; INSTALL=1
+for a in "$@"; do
+  case "$a" in
+    --no-install) INSTALL=0 ;;
+    -h|--help) sed -n '2,5p' "$0"; exit 0 ;;
+    -*) lpf_die "unknown option $a" ;;
+    *) DIR="$a" ;;
+  esac
+done
+mkdir -p "$DIR" && cd "$DIR" || lpf_die "cannot use $DIR"
+LPF_ROOT="$(pwd -P)"
+NEW=0
+if [[ ! -f package.json ]]; then
+  NEW=1
+  SKIPPED=""
+  while IFS= read -r f; do
+    f="${f#./}"
+    if [[ -e "$f" ]]; then SKIPPED="$SKIPPED $f"; continue; fi
+    mkdir -p "$(dirname "$f")"
+    cp "$LPF_HOME/assets/starter/$f" "$f"
+  done < <(cd "$LPF_HOME/assets/starter" && find . -type f)
+  [[ -n "$SKIPPED" ]] && echo "kept existing files:$SKIPPED"
+fi
+mkdir -p .landingpage-forge/out
+# The folder is tracked through its own .gitignore, which hides only tool output.
+[[ -f .landingpage-forge/.gitignore ]] || printf 'out/\n' >.landingpage-forge/.gitignore
+for i in node_modules/ dist/ .astro/; do
+  grep -qxF "$i" .gitignore 2>/dev/null || {
+    [[ -s .gitignore && -n "$(tail -c1 .gitignore)" ]] && echo >>.gitignore
+    [[ $NEW -eq 1 ]] && echo "$i" >>.gitignore
+  }
+done
+if [[ $NEW -eq 1 && $INSTALL -eq 1 ]]; then
+  lpf_require_node
+  PM="$(lpf_pm)"
+  "$PM" install >.landingpage-forge/out/install.log 2>&1 \
+    || { echo "INIT FAILED: $PM install"; tail -n 15 .landingpage-forge/out/install.log; exit 1; }
+fi
+if [[ $NEW -eq 1 ]]; then echo "INIT OK: Astro starter in $LPF_ROOT"; else echo "INIT OK: existing project, enabled landingpage-forge in $LPF_ROOT"; fi
+echo "Next: write docs/concept.md, then build. Tools: lpf-check, lpf-build, lpf-shot, lpf-audit"

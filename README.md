@@ -5,12 +5,14 @@ Claude Code plugin catalog (marketplace name: `forge-plugins`).
 | Plugin | Purpose | Version |
 |---|---|---|
 | [godot-forge](plugins/godot-forge) | Godot 4 C# games: agents, workflows, automatic verification | 0.1.0 |
+| [landingpage-forge](plugins/landingpage-forge) | Animated landing pages: concept, motion, WebGL, visual verification | 0.1.0 |
 
 ## Install
 
 ```
 /plugin marketplace add lewezz/claude-plugins
 /plugin install godot-forge@forge-plugins
+/plugin install landingpage-forge@forge-plugins
 ```
 
 Enable auto-update in `/plugin` → **Marketplaces** → `forge-plugins`.

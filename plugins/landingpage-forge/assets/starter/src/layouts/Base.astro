@@ -1,0 +1,40 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description: string;
+  /** Path in public/, 1200x630 */
+  ogImage?: string;
+  lang?: string;
+}
+const { title, description, ogImage, lang = 'en' } = Astro.props;
+const absolute = (p: string) => (Astro.site ? new URL(p, Astro.site).href : p);
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    {ogImage && <meta property="og:image" content={absolute(ogImage)} />}
+    {ogImage && <meta name="twitter:card" content="summary_large_image" />}
+    {Astro.site && <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site).href} />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <slot name="head" />
+    <script is:inline>
+      // .js lets CSS hide [data-intro] until the intro starts. If the motion code never runs, show everything.
+      document.documentElement.classList.add('js');
+      setTimeout(() => document.documentElement.classList.add('ready'), 3000);
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <slot />
+  </body>
+</html>

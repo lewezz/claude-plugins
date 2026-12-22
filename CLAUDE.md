@@ -10,7 +10,13 @@ Personal Claude Code plugin catalog. Internal catalog name: `forge-plugins` (the
   - `bin/`: `gft-*` tools (added to PATH when the plugin is enabled): gft-init, gft-check, gft-build, gft-run, gft-test, gft-import. Shared logic in `scripts/lib.sh`. New tools use the `gft-` prefix.
   - `hooks/hooks.json` + `scripts/hook-*.sh`: SessionStart (detection) and PostToolUse (gft-check + gft-build after editing .cs/.tscn/.tres; exit 2 only when the error is in the edited file) — SessionStart also warns when another godot-forge version shadows `gft-*` on PATH.
   - `assets/godot_forge_bridge.gd`: autoload that `gft-init` copies into the game project; active only with `--gf-*` args and in debug builds.
-- `tests/smoke.sh`: smoke test with a fake project and fake binaries.
+- `plugins/landingpage-forge/`: plugin for animated landing pages (Astro + GSAP + Lenis + Three.js). Install: `landingpage-forge@forge-plugins`.
+  - `agents/`: `landing-critic` (looks at the page as a visitor and creative director) and `landing-reviewer` (code). Both read-only.
+  - `skills/`: workflows `landing` and `elevate`; knowledge skills wow-bar, concept, landing-copy, motion, webgl, visual-assets, landing-verify, landing-ship.
+  - `bin/`: `lpf-*` tools (init, check, build, shot, audit): thin bash wrappers; the logic is in `scripts/check.mjs` and `scripts/browser.mjs` (Node is always present in web projects).
+  - `assets/starter/`: Astro starter copied by `lpf-init`. Keep it visually neutral: it must not suggest a look.
+  - Marker folder `.landingpage-forge/`: the hooks do nothing without it.
+- `tests/smoke.sh` (godot-forge) and `tests/smoke-landing.sh` (landingpage-forge): smoke tests with fake projects and binaries.
 
 ## Rules for this repo
 - Portable bash: Linux, macOS (bash 3.2: no `mapfile`, no associative arrays) and Windows Git Bash. No required `jq`, `python` or `readlink -f`; timeouts via `gf_timeout`. LF line endings (`.gitattributes`).
@@ -29,6 +35,8 @@ Personal Claude Code plugin catalog. Internal catalog name: `forge-plugins` (the
 3. `bash tests/smoke.sh` (fake project + fake `godot-mono`/`dotnet`: gft-init, gft-check, gft-build, gft-run, gft-import, gft-test, both hooks via stdin JSON).
 4. Real test with Godot .NET and a small project when touching `gft-run`, `gft-test`, `gft-import` or the bridge.
 
+For `landingpage-forge`: the same steps with its paths and `bash tests/smoke-landing.sh`. When touching the starter, `browser.mjs` or a code recipe, also run it for real: `lpf-init` in a temporary folder, paste the recipe, `lpf-build`, `lpf-shot --film`, `lpf-audit`, and look at the sheets.
+
 ## Commits
 - Author and committer: only `lewezz <lewislpz@protonmail.com>`. Never commit as another identity (cloud sessions: set `git config user.name/user.email` to that first).
 - Never add `Co-Authored-By`, `Claude-Session`, "Generated with Claude Code" or any other attribution to commits or PRs (`.claude/settings.json` disables it too).
@@ -46,7 +54,11 @@ Bump `version` in `plugins/<name>/.claude-plugin/plugin.json`, add the entry to 
 - Docs stay light: `docs/design.md` one-pager; specs only for features touching >3 systems.
 - `game`, `feature`, `bug`, `playtest`, `polish`, `qol-audit` are model-invocable; `init` stays manual.
 
+- **landingpage-forge (0.1.0)**: separate from a future web-app plugin, because goals, stack and verification differ. Same single-author design as godot-forge. Third-party skills are references only, credited in `NOTICE.md`; never copy text from `midudev/autoskills` (CC BY-NC, incompatible with MIT).
+- Pinned scenes use `position: sticky`, not ScrollTrigger `pin`: measured CLS 2.0 against 0.
+
 ## Pending
+- [ ] landingpage-forge: evaluate against plain Claude with one same brief; exercise the frame-sequence and view-transition recipes; test the tools on Linux and Windows.
 - [ ] Optional: square PNG icon at `plugins/godot-forge/.claude-plugin/icon.png` (the validator's only warning).
 - [ ] Re-run the plugin evaluation after each significant change (same lighthouse prompt, `~/Desktop/plugin-eval/`).
 - [ ] Real test still missing for: screenshots on Linux with xvfb, GoDotTest, `gft-import` fallback on Godot versions without `--import`. Done on macOS with Godot 4.7.2 .NET: bridge, `--fixed-fps`, `--quit-after`, timeouts, windowed screenshots, `gft-test` with GdUnit4Net, `gft-import`.

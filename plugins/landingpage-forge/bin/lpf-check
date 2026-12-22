@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# lpf-check — static lint for typical LLM landing-page mistakes (no build).
+# Usage: lpf-check [file ...]   (no args: whole site)
+LPF_HOME="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$LPF_HOME/scripts/lib.sh"
+lpf_load
+lpf_require_node
+exec node "$LPF_HOME/scripts/check.mjs" "$@"

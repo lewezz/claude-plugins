@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# lpf-build — run the site's production build and return condensed errors.
+# Usage: lpf-build
+LPF_HOME="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$LPF_HOME/scripts/lib.sh"
+lpf_load
+lpf_require_node
+[[ -f "$LPF_ROOT/package.json" ]] || lpf_die "package.json not found. Run lpf-init in the site folder"
+[[ -d "$LPF_ROOT/node_modules" ]] || lpf_die "dependencies not installed: run '$(lpf_pm) install' in the site folder"
+mkdir -p "$LPF_OUT"
+LOG="$LPF_OUT/build.log"
+PM="$(lpf_pm)"
+cd "$LPF_ROOT" || exit 1
+NO_COLOR=1 FORCE_COLOR=0 "$PM" run build >"$LOG.raw" 2>&1
+CODE=$?
+# Some checkers print colors even with NO_COLOR
+ESC="$(printf '\033')"
+sed "s/${ESC}\[[0-9;]*m//g" "$LOG.raw" >"$LOG"; rm -f "$LOG.raw"
+if [[ $CODE -ne 0 ]]; then
+  echo "BUILD FAILED — log: .landingpage-forge/out/build.log"
+  # Error lines first; the tail as fallback
+  ERRS="$(grep -iE 'error|cannot find|not found|failed' "$LOG" | grep -vE '^ *at |npm error|0 errors' | sort -u | head -n 25)"
+  [[ -n "$ERRS" ]] && printf '%s\n' "$ERRS" | sed "s|$LPF_ROOT/||g"
+  echo "--- tail"
+  tail -n 15 "$LOG" | sed "s|$LPF_ROOT/||g"
+  exit 1
+fi
+W="$(grep -ciE '\[warn\]|warning' "$LOG" || true)"
+echo "BUILD OK ($W warning lines)"
+[[ "$W" -gt 0 ]] && grep -iE '\[warn\]|warning' "$LOG" | sort -u | head -n 5
+exit 0

@@ -1,0 +1,9 @@
+{
+  "name": "landingpage-forge",
+  "displayName": "landingpage-forge",
+  "version": "0.1.0",
+  "description": "Workflows, creative direction, motion and WebGL skills, fresh-eyes critics and visual verification tools for building spectacular animated landing pages",
+  "author": { "name": "forge-plugins" },
+  "license": "MIT",
+  "keywords": ["landing-page", "gsap", "threejs", "astro", "animation", "design"]
+}
